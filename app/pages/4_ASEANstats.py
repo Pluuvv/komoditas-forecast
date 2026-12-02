@@ -8,13 +8,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 import plotly.express as px
 import streamlit as st
 
-from src.data import load_asean_trade
+from app._loader import get_asean_trade
 
 st.set_page_config(page_title="Perdagangan Komoditas ASEAN", page_icon="🌏", layout="wide")
 st.title("🌏 Perdagangan Mineral & Batu Bara 10 Negara ASEAN (2008–2023)")
 st.caption("Sumber resmi: World Bank WITS SDMX REST API (UN Comtrade) + indikator batu bara & makro OWID Energy.")
 
-df = load_asean_trade()
+df = get_asean_trade()
 if df.empty:
     st.warning("File `data/aseanstats.csv` tidak ditemukan.")
     st.stop()
@@ -51,7 +51,7 @@ with col_a:
         trend, x="year", y=["Ekspor ($B)", "Impor ($B)"],
         markers=True, title="Tren Ekspor vs Impor per Tahun (Miliar USD)",
     )
-    st.plotly_chart(fig_tr, use_container_width=True)
+    st.plotly_chart(fig_tr, width="stretch")
 
 with col_b:
     top_partners = (
@@ -66,11 +66,11 @@ with col_b:
         x="Ekspor ($B)", y="partner_name", orientation="h",
         title="Top 10 Negara Mitra Tujuan Ekspor",
     )
-    st.plotly_chart(fig_p, use_container_width=True)
+    st.plotly_chart(fig_p, width="stretch")
 
 st.subheader("Perbandingan Neraca Perdagangan per Negara ASEAN")
 by_country = f.groupby("reporter_name", as_index=False)["trade_balance_usd_thousand"].sum()
 by_country["Neraca ($B)"] = by_country["trade_balance_usd_thousand"] / 1e6
 by_country = by_country.sort_values("Neraca ($B)", ascending=False)
 fig_c = px.bar(by_country, x="reporter_name", y="Neraca ($B)", color="Neraca ($B)", color_continuous_scale="RdYlGn")
-st.plotly_chart(fig_c, use_container_width=True)
+st.plotly_chart(fig_c, width="stretch")

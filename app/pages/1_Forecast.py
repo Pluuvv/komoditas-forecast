@@ -10,13 +10,13 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src.config import COMMODITIES
-from src.db import load_table
+from app._loader import get_table
 
 st.set_page_config(page_title="Forecast Harga Komoditas", page_icon="🔮", layout="wide")
 st.title("🔮 Forecast Harga Komoditas (14 Hari Perdagangan)")
 
-prices_df = load_table("prices")
-forecasts_df = load_table("forecasts")
+prices_df = get_table("prices")
+forecasts_df = get_table("forecasts")
 
 if prices_df.empty or forecasts_df.empty:
     st.warning("Data forecast belum tersedia. Jalankan `python pipeline/run_daily.py`.")
@@ -72,8 +72,8 @@ fig.update_layout(
     hovermode="x unified",
     height=480,
 )
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 st.caption("Tip: Pilih 1 model untuk menampilkan pita interval kepercayaan 95% (lower–upper).")
 
 st.subheader("Tabel Nilai Prediksi")
-st.dataframe(fc_sub[["model", "date", "yhat", "lower", "upper"]], use_container_width=True, hide_index=True)
+st.dataframe(fc_sub[["model", "date", "yhat", "lower", "upper"]], width="stretch", hide_index=True)

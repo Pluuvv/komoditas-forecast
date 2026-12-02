@@ -13,7 +13,7 @@ import plotly.express as px
 import streamlit as st
 
 from src.config import COMMODITIES
-from src.db import load_table
+from app._loader import get_table
 
 st.set_page_config(
     page_title="Commodity Forecast & ASEAN Trade Dashboard",
@@ -24,9 +24,9 @@ st.set_page_config(
 st.title("📈 Dashboard Forecasting Harga Komoditas & Perdagangan ASEAN")
 st.caption("Pipeline terpadu: yfinance + Kurs USD/IDR + Rolling Time-Series CV + Direction Classifier + ASEAN Trade (WITS/UN Comtrade)")
 
-prices_df = load_table("prices")
-metrics_df = load_table("metrics")
-clf_df = load_table("clf_metrics")
+prices_df = get_table("prices")
+metrics_df = get_table("metrics")
+clf_df = get_table("clf_metrics")
 
 if prices_df.empty:
     st.warning("Data cache belum tersedia. Jalankan `python pipeline/run_daily.py` terlebih dahulu.")
@@ -72,7 +72,7 @@ fig = px.line(
     height=420,
 )
 fig.update_layout(hovermode="x unified", legend_title_text="Komoditas")
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 # Summary table: Best Forecasting Model & Best Direction Classifier per commodity
 col_a, col_b = st.columns(2)
@@ -80,13 +80,13 @@ with col_a:
     st.subheader("Model Forecasting Terbaik (RMSE Terendah)")
     if not metrics_df.empty:
         best_fc = metrics_df.sort_values("RMSE").groupby("commodity", as_index=False).first()
-        st.dataframe(best_fc[["commodity", "model", "MAE", "RMSE", "MAPE", "MASE"]], use_container_width=True, hide_index=True)
+        st.dataframe(best_fc[["commodity", "model", "MAE", "RMSE", "MAPE", "MASE"]], width="stretch", hide_index=True)
 
 with col_b:
     st.subheader("Direction Classifier Terbaik (F1 Tertinggi)")
     if not clf_df.empty:
         best_clf = clf_df.sort_values("f1", ascending=False).groupby("commodity", as_index=False).first()
-        st.dataframe(best_clf[["commodity", "model", "accuracy", "precision", "recall", "f1"]], use_container_width=True, hide_index=True)
+        st.dataframe(best_clf[["commodity", "model", "accuracy", "precision", "recall", "f1"]], width="stretch", hide_index=True)
 
 st.info(
     f"Total observasi harga harian tersimpan: **{len(prices_df):,} baris** "
