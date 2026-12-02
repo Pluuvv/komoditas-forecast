@@ -1,13 +1,13 @@
 """
-Storage layer supporting Neon Postgres (via DATABASE_URL) with automatic
-local CSV cache fallback so the core dashboard works out-of-the-box without Neon.
+Storage layer supporting Neon Postgres (via DATABASE_URL in env, .env, or Streamlit secrets)
+with automatic local CSV cache fallback so the core dashboard works out-of-the-box without Neon.
 """
 
 import json
 import os
 import pandas as pd
 
-from src.config import CACHE_DIR
+from src.config import CACHE_DIR, ROOT_DIR
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS prices (
@@ -15,6 +15,11 @@ CREATE TABLE IF NOT EXISTS prices (
     commodity TEXT NOT NULL,
     close DOUBLE PRECISION NOT NULL,
     PRIMARY KEY (date, commodity)
+);
+
+CREATE TABLE IF NOT EXISTS fx_usdidr (
+    date DATE NOT NULL PRIMARY KEY,
+    fx_close DOUBLE PRECISION NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS forecasts (
@@ -46,20 +51,59 @@ CREATE TABLE IF NOT EXISTS clf_metrics (
     precision_score DOUBLE PRECISION,
     recall DOUBLE PRECISION,
     f1 DOUBLE PRECISION,
+    roc_auc DOUBLE PRECISION,
+    train_accuracy DOUBLE PRECISION,
     confusion_matrix TEXT,
     run_date DATE NOT NULL,
     PRIMARY KEY (commodity, model, run_date)
 );
+
+CREATE TABLE IF NOT EXISTS feature_importance (
+    commodity TEXT NOT NULL,
+    feature TEXT NOT NULL,
+    importance DOUBLE PRECISION NOT NULL,
+    PRIMARY KEY (commodity, feature)
+);
 """
 
 
-def _get_conn():
+def _load_dotenv_database_url() -> str | None:
+    """Read DATABASE_URL from process env, .env file, or Streamlit secrets."""
     url = os.environ.get("DATABASE_URL")
+    if url:
+        return url.strip()
+
+    for env_name in (".env.local", ".env"):
+        env_path = os.path.join(ROOT_DIR, env_name)
+        if os.path.exists(env_path):
+            with open(env_path, encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k.strip() == "DATABASE_URL":
+                        val = v.strip().strip('"').strip("'")
+                        if val:
+                            return val
+
+    try:
+        import streamlit as st
+        if "DATABASE_URL" in st.secrets:
+            return str(st.secrets["DATABASE_URL"]).strip()
+    except Exception:
+        pass
+
+    return None
+
+
+def _get_conn():
+    url = _load_dotenv_database_url()
     if not url:
         return None
     try:
         import psycopg2
-        return psycopg2.connect(url)
+        return psycopg2.connect(url, connect_timeout=10)
     except Exception as e:
         print(f"[WARN] Neon DB unavailable, using local cache fallback: {e}")
         return None
@@ -69,48 +113,71 @@ def _cache_path(table: str) -> str:
     return os.path.join(CACHE_DIR, f"{table}.csv")
 
 
-def save_table(table: str, df: pd.DataFrame) -> None:
-    """Always persist to local cache, and also upsert to Neon Postgres if DATABASE_URL is configured."""
+def save_table(table: str, df: pd.DataFrame) -> bool:
+    """
+    Persist to local CSV cache and also sync to Neon Postgres if DATABASE_URL is configured.
+    Returns True if synced to Neon Postgres, False if local-only.
+    """
     os.makedirs(CACHE_DIR, exist_ok=True)
     df.to_csv(_cache_path(table), index=False)
 
     conn = _get_conn()
     if conn is None or df.empty:
-        return
+        return False
 
     try:
+        from psycopg2.extras import execute_values
+
         with conn:
             with conn.cursor() as cur:
                 cur.execute(SCHEMA_SQL)
-                cur.execute(f"DELETE FROM {table};")
+                cur.execute(f"TRUNCATE TABLE {table};")
                 cols = list(df.columns)
-                # Map 'precision' -> 'precision_score' for Postgres reserved keyword safety
                 db_cols = ["precision_score" if c == "precision" else c.lower() for c in cols]
-                placeholders = ", ".join(["%s"] * len(cols))
-                insert_sql = f"INSERT INTO {table} ({', '.join(db_cols)}) VALUES ({placeholders})"
+                insert_sql = f"INSERT INTO {table} ({', '.join(db_cols)}) VALUES %s"
                 rows = []
                 for tup in df.itertuples(index=False, name=None):
-                    rows.append(tuple(
-                        json.dumps(v) if isinstance(v, (list, dict)) else (None if pd.isna(v) else v)
-                        for v in tup
-                    ))
-                cur.executemany(insert_sql, rows)
+                    clean_row = []
+                    for v in tup:
+                        if isinstance(v, (list, dict)):
+                            clean_row.append(json.dumps(v))
+                        elif isinstance(v, pd.Timestamp):
+                            clean_row.append(v.date())
+                        elif pd.isna(v):
+                            clean_row.append(None)
+                        else:
+                            clean_row.append(v.item() if hasattr(v, "item") else v)
+                    rows.append(tuple(clean_row))
+                execute_values(cur, insert_sql, rows, page_size=1000)
+        return True
     except Exception as e:
         print(f"[WARN] Failed writing `{table}` to Neon (local cache still saved): {e}")
+        return False
     finally:
         conn.close()
 
 
 def load_table(table: str) -> pd.DataFrame:
-    """Load table from Neon Postgres if configured & reachable, otherwise from local cache."""
+    """Load table from Neon Postgres if configured & reachable, otherwise from local CSV cache."""
     conn = _get_conn()
     if conn is not None:
         try:
-            df = pd.read_sql(f"SELECT * FROM {table}", conn)
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT * FROM {table}")
+                cols = [desc[0] for desc in cur.description]
+                data = cur.fetchall()
             conn.close()
-            if not df.empty:
-                if "precision_score" in df.columns:
-                    df = df.rename(columns={"precision_score": "precision"})
+            if data:
+                df = pd.DataFrame(data, columns=cols)
+                # Normalize column names back to contract casing
+                rename_map = {
+                    "precision_score": "precision",
+                    "mae": "MAE",
+                    "rmse": "RMSE",
+                    "mape": "MAPE",
+                    "mase": "MASE",
+                }
+                df = df.rename(columns={k: v for k, v in rename_map.items() if k in df.columns})
                 if "date" in df.columns:
                     df["date"] = pd.to_datetime(df["date"])
                 return df

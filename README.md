@@ -41,5 +41,7 @@ python pipeline/run_daily.py
 streamlit run app/Home.py
 ```
 
-## Integrasi Neon Postgres (Opsional)
-Set environment variable `DATABASE_URL` (atau GitHub Secret `DATABASE_URL` untuk GitHub Actions). Jika tidak diset, sistem otomatis menggunakan `data/cache/*.csv`.
+## Integrasi Neon Postgres
+1. Salin `.env.example` menjadi `.env` (untuk lokal) atau `.streamlit/secrets.toml.example` menjadi `.streamlit/secrets.toml` (untuk Streamlit Community Cloud), lalu isi `DATABASE_URL` Neon Postgres Anda.
+2. Untuk GitHub Actions, tambahkan `DATABASE_URL` di **Repository Settings → Secrets and variables → Actions**.
+3. File `.env` dan `.streamlit/secrets.toml` sudah ada di `.gitignore` sehingga kredensial tidak ikut ter-push ke GitHub. Jika `DATABASE_URL` tidak diset, sistem otomatis menggunakan fallback `data/cache/*.csv`.
