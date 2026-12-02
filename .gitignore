@@ -9,5 +9,8 @@ venv/
 .ipynb_checkpoints/
 *.log
 MD_FOR_UAS.md
+Checkpoint_AB.md
+Rencana_Kerja_Project*.md
+Pembagian_Tugas_Pendukung*.md
 .DS_Store
 Thumbs.db

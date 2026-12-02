@@ -12,7 +12,10 @@ def load_prices(ticker: str, start: str = START_DATE) -> pd.DataFrame:
     Download daily closing prices for a given yfinance ticker.
     Contract: returns DataFrame with columns ['date', 'close'] sorted ascending by date.
     """
-    raw = yf.download(ticker, start=start, progress=False, auto_adjust=True)
+    try:
+        raw = yf.download(ticker, start=start, progress=False, auto_adjust=True)
+    except Exception:
+        return pd.DataFrame(columns=["date", "close"])
     if raw is None or raw.empty:
         return pd.DataFrame(columns=["date", "close"])
 

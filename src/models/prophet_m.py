@@ -38,7 +38,7 @@ def fit_predict(series: pd.DataFrame, horizon: int = 14, fx_df: pd.DataFrame | N
             from statsmodels.tsa.holtwinters import Holt
 
             y = sub["y"].values.astype(float)
-            res = Holt(y, damped_trend=True).fit(optimized=True)
+            res = Holt(y, damped_trend=True, initialization_method="estimated").fit(optimized=True)
             yhat = np.asarray(res.forecast(horizon), dtype=float)
             sigma = float(np.std(res.resid[-60:])) if len(res.resid) >= 60 else float(np.std(res.resid))
             margin = 1.96 * sigma * np.sqrt(np.arange(1, horizon + 1))

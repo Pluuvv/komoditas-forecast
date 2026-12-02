@@ -19,9 +19,22 @@ import pandas as pd
 from src.classifier import evaluate_direction_classifiers
 from src.config import COMMODITIES, FORECAST_HORIZON, FORECAST_MODELS
 from src.data import load_all_commodities
-from src.db import save_table
+from src.db import load_table, save_table
 from src.evaluate import evaluate_all
 from src.models import forecast
+
+
+def _merge_with_cache(fresh_df: pd.DataFrame, table: str, key_cols: list[str]) -> pd.DataFrame:
+    """Use fresh yfinance data when available; fall back to local/DB cache on failure."""
+    cached_df = load_table(table)
+    if fresh_df.empty:
+        return cached_df
+    if cached_df.empty:
+        return fresh_df
+    combined = pd.concat([cached_df, fresh_df], ignore_index=True)
+    if "date" in combined.columns:
+        combined["date"] = pd.to_datetime(combined["date"])
+    return combined.drop_duplicates(subset=key_cols, keep="last").sort_values(key_cols).reset_index(drop=True)
 
 
 def main():
@@ -29,10 +42,14 @@ def main():
     run_date = datetime.date.today().isoformat()
     print(f"=== Running Daily Commodity Pipeline ({run_date}) ===", flush=True)
 
-    prices_df, fx_df = load_all_commodities()
+    fresh_prices, fresh_fx = load_all_commodities()
+    prices_df = _merge_with_cache(fresh_prices, "prices", ["commodity", "date"])
+    fx_df = _merge_with_cache(fresh_fx, "fx_usdidr", ["date"])
     print(f"Loaded {len(prices_df):,} total commodity price rows + {len(fx_df):,} USD/IDR FX rows.", flush=True)
-    save_table("prices", prices_df)
-    save_table("fx_usdidr", fx_df)
+    if not prices_df.empty:
+        save_table("prices", prices_df)
+    if not fx_df.empty:
+        save_table("fx_usdidr", fx_df)
 
     all_forecasts = []
     all_metrics = []
@@ -78,15 +95,19 @@ def main():
         print("  Direction Classifier (Test Set):", flush=True)
         print(clf_df[["model", "accuracy", "precision", "recall", "f1", "roc_auc"]].to_string(index=False), flush=True)
 
-    forecasts_out = pd.concat(all_forecasts, ignore_index=True)
-    metrics_out = pd.concat(all_metrics, ignore_index=True)
-    clf_out = pd.concat(all_clf_metrics, ignore_index=True)
-    fi_out = pd.concat(all_fi, ignore_index=True)
+    forecasts_out = pd.concat(all_forecasts, ignore_index=True) if all_forecasts else pd.DataFrame()
+    metrics_out = pd.concat(all_metrics, ignore_index=True) if all_metrics else pd.DataFrame()
+    clf_out = pd.concat(all_clf_metrics, ignore_index=True) if all_clf_metrics else pd.DataFrame()
+    fi_out = pd.concat(all_fi, ignore_index=True) if all_fi else pd.DataFrame()
 
-    save_table("forecasts", forecasts_out)
-    save_table("metrics", metrics_out)
-    save_table("clf_metrics", clf_out)
-    save_table("feature_importance", fi_out)
+    if not forecasts_out.empty:
+        save_table("forecasts", forecasts_out)
+    if not metrics_out.empty:
+        save_table("metrics", metrics_out)
+    if not clf_out.empty:
+        save_table("clf_metrics", clf_out)
+    if not fi_out.empty:
+        save_table("feature_importance", fi_out)
 
     print(f"\n=== Pipeline Completed in {time.time() - t0:.1f}s ===", flush=True)
     print(f"Saved: prices={len(prices_df):,}, forecasts={len(forecasts_out):,}, metrics={len(metrics_out):,}, clf_metrics={len(clf_out):,}", flush=True)
