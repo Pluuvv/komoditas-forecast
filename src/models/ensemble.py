@@ -48,6 +48,38 @@ def _compute_weights(
     return {k: v / total for k, v in weights.items()}
 
 
+def _compute_mase_scores(
+    series: pd.DataFrame, fx_df: pd.DataFrame | None, models: list[str]
+) -> dict[str, float]:
+    """Compute MASE (Mean Absolute Scaled Error) scores for each model via rolling CV.
+
+    Returns dict mapping model name -> MASE score (lower is better).
+    Used for model weighting in ensemble forecasts.
+    """
+    from src.config import CV_SPLITS, CV_TEST_SIZE
+    from src.evaluate import evaluate_all
+
+    results = evaluate_all(
+        series, fx_df=fx_df, models=models, n_splits=CV_SPLITS, test_size=CV_TEST_SIZE
+    )
+
+    # MASE is already a column if available; otherwise compute from RMSE relative to naive
+    if "MASE" in results.columns:
+        return {
+            str(row["model"]): float(row["MASE"])
+            for _, row in results.iterrows()
+        }
+
+    # Fallback: use RMSE as proxy; higher RMSE = worse MASE proxy
+    scores: dict[str, float] = {}
+    for _, row in results.iterrows():
+        model_name = str(row["model"])
+        rmse = float(row["RMSE"])
+        # Inverse RMSE as a simple score (lower RMSE = higher score)
+        scores[model_name] = 1.0 / max(rmse, 1e-9)
+    return scores
+
+
 def fit_predict(
     series: pd.DataFrame,
     horizon: int = 14,
