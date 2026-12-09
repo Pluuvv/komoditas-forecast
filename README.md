@@ -1,4 +1,4 @@
-# 🌿 KomoditasWatch — ASEAN Commodity Forecasting & Trade Analytics
+# KomoditasWatch — ASEAN Commodity Forecasting & Trade Analytics
 
 > **Proyek Tugas Akhir Data Science (CRISP-DM)**  
 > *Forecasting Harga Komoditas Global • Klasifikasi Arah Harga Harian • Eksplorasi Perdagangan Mineral & Batu Bara 10 Negara ASEAN*
