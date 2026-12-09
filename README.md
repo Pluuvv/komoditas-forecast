@@ -432,14 +432,3 @@ Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more informa
 - **Dosen & Teman Sekelas** — Dukungan & Diskusi Materi Data Science
 
 ---
-
-## 📞 Kontak
-
-**Yanu** — Mahasiswa Data Science, Semester 5  
-📧 Email: *via GitHub Profile*  
-🔗 Repository: [github.com/Pluuvv/komoditas-forecast](https://github.com/Pluuvv/komoditas-forecast)
-
----
-
-> **Dibangun dengan ❤️ menggunakan Python, Streamlit, & CRISP-DM Methodology**  
-> *Proyek UAS Data Science — "Dari Data Menuju Wawasan, Dari Wawasan Menuju Keputusan"*
