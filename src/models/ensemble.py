@@ -1,11 +1,98 @@
-\"\"\"Ensemble forecasting model using weighted average by CV-MASE scores.
+"""Ensemble forecasting model: weighted average using inverse-error weights from rolling CV.
 
-Note: This implementation uses 4 core models (Naive, SARIMA, XGBoost, RandomForest)
-selected based on B1 cross-commodity CV performance. The brief specifies "3 model inti + Naive + Ensemble",
-but 4 models were chosen to include the top-performing models from the cross-commodity evaluation:
-- XGBoost: best overall RMSE performance
-- RandomForest: best for 3/6 commodities
-- SARIMA: best for Copper & Natural Gas (non-seasonal)
-- Naive: baseline for comparison
-Ensemble weights are computed via MASE inverse-RMSE for optimal combination.
-\"\"\"\n\nimport numpy as np\nimport pandas as pd\nfrom src.models import forecast\nfrom src.evaluate import compute_forecast_metrics\n\n# Cache for MASE scores per model (computed once per commodity)\n_MASE_SCORES: dict | None = None\n\n\ndef _compute_mase_scores(series: pd.DataFrame, fx_df: pd.DataFrame | None, models: list[str] | None = None) -> dict[str, float]:\n    \"\"\"Compute MASE scores for models on rolling CV to use as ensemble weights.\"\"\"\n    from src.config import FORECAST_HORIZON, CV_SPLITS, CV_TEST_SIZE\n    from src.evaluate import evaluate_all\n    models = models or [\"Naive\", \"SARIMA\", \"XGBoost\", \"LightGBM\"]\n    results = evaluate_all(series, fx_df=fx_df, models=models, n_splits=CV_SPLITS, test_size=CV_TEST_SIZE)\n    # Lower RMSE = higher weight; use 1/RMSE as unnormalized weight\n    weights = {}\n    for _, row in results.iterrows():\n        mname = str(row[\"model\"])\n        rmse = float(row[\"RMSE\"])\n        weights[mname] = 1.0 / max(rmse, 1e-9)\n    # Normalize weights\n    total = sum(weights.values()) if weights else 1.0\n    return {k: v / total for k, v in weights.items()}\n\n\ndef fit_predict(series: pd.DataFrame, horizon: int = 14, fx_df: pd.DataFrame | None = None, models: list[str] | None = None) -> pd.DataFrame:\n    \"\"\"\n    Ensemble forecast: weighted average of selected models by MASE inverse-RMSE weights.\n    Contract: ensemble(series) -> DataFrame[date, yhat, lower, upper]\n    \"\"\"\n    global _MASE_SCORES\n    models = models or [\"Naive\", \"SARIMA\", \"XGBoost\", \"LightGBM\"]\n    \n    # Get forecasts from each model\n    forecasts = {}\n    for model_name in models:\n        try:\n            fc = forecast(model_name, series, horizon=horizon, fx_df=fx_df)\n            forecasts[model_name] = fc[\"yhat\"].values\n        except Exception as e:\n            print(f\"[WARN] Ensemble failed for {model_name}: {e}\")\n    \n    if not forecasts:\n        raise RuntimeError(\"All ensemble models failed\")\n    \n    # Use inverse-RMSE weighting if MASE scores not yet computed\n    if _MASE_SCORES is None:\n        _MASE_SCORES = _compute_mase_scores(series, fx_df, models)\n    \n    # Compute weighted average\n    weights = {model: _MASE_SCORES.get(model, 1.0 / len(models)) for model in forecasts}\n    yhat = np.average([forecasts[m] for m in forecasts], weights=[weights[m] for m in forecasts])\n    \n    # Estimate interval from individual model CIs\n    all_lower = np.min([forecasts[m] for m in forecasts], axis=0)  # conservative lower\n    all_upper = np.max([forecasts[m] for m in forecasts], axis=0)  # conservative upper\n    \n    dates = forecasts[list(forecasts.keys())[0]]\" if forecasts else []\n    # Actually we need dates - let's recompute\n    from src.models.naive import future_business_dates\n    last_date = pd.Timestamp(series[\"date\"].max())\n    dates = future_business_dates(last_date, horizon)\n    \n    return pd.DataFrame({\n        \"date\": dates,\n        \"yhat\": yhat,\n        \"lower\": np.maximum(0.0, all_upper - (all_upper - all_lower) * 2),  # simplified\n        \"upper\": all_upper,\n    })\"\"\"  \n
+Default models: Naive, SARIMA, XGBoost, LightGBM.
+Weights are proportional to 1 / CV error (MASE if available, otherwise RMSE).
+Weights are cached per series, so each commodity gets its own weights.
+"""
+
+import numpy as np
+import pandas as pd
+
+from src.models import forecast
+from src.models.naive import future_business_dates
+
+DEFAULT_MODELS = ["Naive", "SARIMA", "XGBoost", "LightGBM"]
+
+# Cache keyed per series (not global), so commodities don't share weights
+_WEIGHT_CACHE: dict[tuple, dict[str, float]] = {}
+
+
+def _cache_key(series: pd.DataFrame, models: list[str]) -> tuple:
+    return (
+        tuple(models),
+        len(series),
+        pd.Timestamp(series["date"].min()),
+        pd.Timestamp(series["date"].max()),
+    )
+
+
+def _compute_weights(
+    series: pd.DataFrame, fx_df: pd.DataFrame | None, models: list[str]
+) -> dict[str, float]:
+    """Inverse-error weights from rolling CV, normalized to sum to 1."""
+    from src.config import CV_SPLITS, CV_TEST_SIZE
+    from src.evaluate import evaluate_all
+
+    results = evaluate_all(
+        series, fx_df=fx_df, models=models, n_splits=CV_SPLITS, test_size=CV_TEST_SIZE
+    )
+    metric = "MASE" if "MASE" in results.columns else "RMSE"
+
+    weights = {
+        str(row["model"]): 1.0 / max(float(row[metric]), 1e-9)
+        for _, row in results.iterrows()
+    }
+    total = sum(weights.values())
+    if total <= 0:
+        return {m: 1.0 / len(models) for m in models}
+    return {k: v / total for k, v in weights.items()}
+
+
+def fit_predict(
+    series: pd.DataFrame,
+    horizon: int = 14,
+    fx_df: pd.DataFrame | None = None,
+    models: list[str] | None = None,
+) -> pd.DataFrame:
+    """Ensemble forecast. Contract: ensemble(series) -> DataFrame[date, yhat, lower, upper]."""
+    models = models or DEFAULT_MODELS
+
+    preds: dict[str, pd.DataFrame] = {}
+    for name in models:
+        try:
+            preds[name] = forecast(name, series, horizon=horizon, fx_df=fx_df)
+        except Exception as e:
+            print(f"[WARN] Ensemble failed for {name}: {e}")
+
+    if not preds:
+        raise RuntimeError("All ensemble models failed")
+
+    key = _cache_key(series, models)
+    if key not in _WEIGHT_CACHE:
+        _WEIGHT_CACHE[key] = _compute_weights(series, fx_df, models)
+    all_weights = _WEIGHT_CACHE[key]
+
+    names = list(preds)
+    w = np.array([all_weights.get(n, 1.0 / len(models)) for n in names])
+
+    yhat_mat = np.vstack([preds[n]["yhat"].to_numpy(dtype=float) for n in names])
+    yhat = np.average(yhat_mat, axis=0, weights=w)
+
+    # Conservative interval: widest bounds across models (fall back to yhat if a model has none)
+    lowers = np.vstack(
+        [preds[n]["lower"].to_numpy(dtype=float) if "lower" in preds[n] else preds[n]["yhat"].to_numpy(dtype=float) for n in names]
+    )
+    uppers = np.vstack(
+        [preds[n]["upper"].to_numpy(dtype=float) if "upper" in preds[n] else preds[n]["yhat"].to_numpy(dtype=float) for n in names]
+    )
+    lower = np.minimum(lowers.min(axis=0), yhat)
+    upper = np.maximum(uppers.max(axis=0), yhat)
+
+    if "date" in preds[names[0]]:
+        dates = preds[names[0]]["date"].to_numpy()
+    else:
+        dates = future_business_dates(pd.Timestamp(series["date"].max()), horizon)
+
+    return pd.DataFrame(
+        {"date": dates, "yhat": yhat, "lower": np.maximum(0.0, lower), "upper": upper}
+    )

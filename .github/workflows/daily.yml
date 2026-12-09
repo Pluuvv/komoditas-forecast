@@ -1,13 +1,13 @@
 name: Daily Commodity Forecast Pipeline
 
 on:
-  schedule:
-    - cron: "0 1 * * 1-5" # 08:00 WIB (01:00 UTC) Mon-Fri
   workflow_dispatch:
 
 jobs:
   run-pipeline:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
