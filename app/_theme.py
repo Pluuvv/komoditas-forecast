@@ -1,4 +1,4 @@
-"""Centralized Design System: Light Trading Terminal (Warm Cream + Forest Green + Emerald + Gold)."""
+"""Centralized Design System: Stratum — Layers of data. Depth of insight."""
 
 from __future__ import annotations
 
@@ -6,34 +6,27 @@ import html
 import streamlit as st
 
 TOKENS = {
-    "forest_900": "#0B3D2E",
-    "forest_800": "#14532D",
-    "forest_700": "#166534",
-    "emerald_600": "#0D9488",
-    "emerald_500": "#10B981",
-    "emerald_100": "#D1FAE5",
-    "cream_50": "#F7F9F3",
-    "cream_100": "#F0F2E9",
-    "white": "#FFFFFF",
-    "gold_500": "#E9C46A",
-    "gold_600": "#D4A017",
-    "gold_text": "#926B0C",
-    "earth_500": "#A47148",
-    "slate_900": "#0F172A",
+    "slate_900": "#111111",
     "slate_600": "#475569",
     "slate_300": "#CBD5E1",
     "slate_100": "#F1F5F9",
-    "danger": "#DC2626",
-    "danger_bg": "#FEE2E2",
+    "surface": "#FFFFFF",
+    "primary": "#B4F04B",
+    "primary_dark": "#0F5B2E",
+    "primary_border": "#84CC16",
+    "neutral": "#6B7280",
+    "warning": "#F59E0B",
+    "error": "#EF4444",
+    "success": "#10B981",
 }
 
 CHART_PALETTE = [
-    TOKENS["forest_900"],
-    TOKENS["emerald_600"],
-    TOKENS["gold_600"],
-    TOKENS["earth_500"],
-    TOKENS["emerald_500"],
+    TOKENS["primary_dark"],
+    TOKENS["primary"],
+    TOKENS["neutral"],
     TOKENS["slate_600"],
+    TOKENS["slate_300"],
+    TOKENS["slate_900"],
 ]
 
 _CUSTOM_CSS = """
