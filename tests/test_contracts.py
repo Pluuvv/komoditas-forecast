@@ -70,22 +70,34 @@ class TestMonthlyPipeline(unittest.TestCase):
     """Monthly pipeline tests for B1."""
 
     def test_fred_series_format(self):
-        from src.data_monthly import load_fred_series
-        df = load_fred_series("PPOILUSDM")
-        self.assertFalse(df.empty); self.assertIn("obs_date", df.columns); self.assertIn("value", df.columns)
-        self.assertEqual(len(df.columns), 2); self.assertTrue(pd.api.types.is_numeric_dtype(df["value"]))
-        self.assertTrue(df["value"].all() > 0); self.assertFalse(df["obs_date"].duplicated().any())
-        self.assertEqual(list(df.columns), ["obs_date", "value"])
+        # Offline contract test using local cached data (no network dependency)
+        from src.db_monthly import load_monthly_table
+        df = load_monthly_table('commodity_prices_monthly')
+        self.assertFalse(df.empty)
+        for col in ['series_id','commodity','basket','obs_date','value','unit','source']:
+            self.assertIn(col, df.columns)
+        self.assertTrue(pd.api.types.is_numeric_dtype(df['value']))
+        self.assertTrue((df['value'] > 0).all())
+        self.assertFalse(df.duplicated(subset=['series_id','obs_date']).any())
 
     def test_fred_span(self):
-        from src.data_monthly import load_fred_series
-        df = load_fred_series("PNICKUSDM"); self.assertTrue(len(df) > 250)
-        earliest = df["obs_date"].min().year; self.assertGreaterEqual(earliest, 2000)
+        # Uses local cache produced by B1 ingest; verifies span requirement.
+        from src.db_monthly import load_monthly_table
+        df = load_monthly_table('commodity_prices_monthly')
+        self.assertFalse(df.empty)
+        by = df.groupby('series_id')['obs_date'].agg(['min','max','count'])
+        # All 6 series present
+        self.assertGreaterEqual(len(by), 6)
+        for sid, row in by.iterrows():
+            self.assertGreaterEqual(pd.to_datetime(row['min']).year, 1992)
+            self.assertLessEqual(pd.to_datetime(row['min']).year, 2000)
+            self.assertGreaterEqual(int(row['count']), 250)
 
     def test_fx_monthly_format(self):
-        from src.data_monthly import load_monthly_fx
-        df = load_monthly_fx(); self.assertFalse(df.empty); self.assertIn("obs_date", df.columns)
-        self.assertIn("fx_mean", df.columns); self.assertTrue(df["fx_mean"].all() > 0)
+        from src.db_monthly import load_monthly_table
+        df = load_monthly_table('fx_usdidr_monthly')
+        self.assertFalse(df.empty); self.assertIn('obs_date', df.columns)
+        self.assertIn('fx_mean', df.columns); self.assertTrue((df['fx_mean'] > 0).all())
 
     def test_validate_and_flag(self):
         from src.data_monthly import validate_and_flag_series

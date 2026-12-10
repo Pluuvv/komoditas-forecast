@@ -27,7 +27,7 @@ def check_and_add_naive_forecasts():
     prices_df = load_monthly_table("commodity_prices_monthly")
     prices_df["obs_date"] = pd.to_datetime(prices_df["obs_date"])
     latest_by_series = prices_df.groupby("series_id")["obs_date"].max().reset_index()
-    latest_by_series.rename(columns={"obs_date": "last_obs_date"}, inplace=True)
+    latest_by_series = latest_by_series.rename(columns={"obs_date": "last_obs_date"})
     
     # Series without live forecast for their last obs
     needs_forecast = []

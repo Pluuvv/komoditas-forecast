@@ -1,79 +1,80 @@
-"""Page 2: Forecasting Model Comparison (Rolling Time-Series CV) + Best Models Summary."""
-
-import os
-import sys
-
+"""Accuracy page - monthly (reads B1/B2 tables only)."""
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-
+import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from src.config import COMMODITIES
-from app._loader import get_table
+from src.config import COMMODITIES_MONTHLY
+from app._loader import get_monthly_table, get_forecast_log
 from app._theme import CHART_PALETTE, apply_theme, render_sidebar_status, style_plotly
 
-st.set_page_config(page_title="Perbandingan Model Forecasting", page_icon="🌿", layout="wide")
+st.set_page_config(page_title="Stratum - Akurasi Model", page_icon="S", layout="wide", initial_sidebar_state="collapsed")
 apply_theme(
-    title="Perbandingan Model Forecasting (Rolling Cross-Validation)",
-    subtitle="Evaluasi urut waktu (strictly chronological expanding-window CV, 5 fold × 14 hari perdagangan) & ringkasan model terbaik.",
-    badge_text="5-Fold Chronological CV",
+    title="Akurasi Model (vs Naive)",
+    subtitle="Perbandingan performa model bulanan dari hasil evaluasi rolling-origin (B2). Tanpa training di halaman ini.",
+    badge_text="Evaluasi Bulanan",
 )
 
-metrics_df = get_table("metrics")
-clf_df = get_table("clf_metrics")
+metrics = get_monthly_table("metrics_monthly")
+fc_live = get_forecast_log("live")
+fc_back = get_forecast_log("backtest")
+prices = get_monthly_table("commodity_prices_monthly")
+fresh = get_monthly_table("data_freshness")
 
-if metrics_df.empty:
-    st.warning("Data metrik evaluasi belum tersedia. Jalankan `python pipeline/run_daily.py`.")
-    st.stop()
+render_sidebar_status("Akurasi", f"metrics_monthly: {len(metrics)} baris | backtest: {len(fc_back)} baris")
+if not fresh.empty:
+    st.caption("Umur data per seri: " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
 
-render_sidebar_status("Evaluasi CV Siap", f"{metrics_df['model'].nunique()} model • MAE, RMSE, MAPE, MASE")
+name_map = {v['series_id']: k for k,v in COMMODITIES_MONTHLY.items()}
 
-commodity = st.selectbox("Pilih Komoditas", list(COMMODITIES.keys()))
-sub = metrics_df[metrics_df["commodity"] == commodity].sort_values("RMSE").reset_index(drop=True)
+st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Evaluation</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Tabel Rasio MAE vs Naive (B2)</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.15rem;">Bandingkan performa model terhadap baseline Naive per komoditas dan horizon.</div></div>', unsafe_allow_html=True)
+if metrics.empty:
+    st.warning("Tabel `metrics_monthly` belum tersedia di cache ini. Jalankan `python pipeline/run_b2_monthly_eval.py` setelah B1 siap.")
+else:
+    m = metrics.copy()
+    if 'series_id' in m.columns:
+        m['commodity'] = m['series_id'].map(name_map).fillna(m['series_id'])
+    # show horizon filter
+    hsel = st.multiselect("Horizon (bulan)", sorted(m['horizon'].unique().tolist()) if 'horizon' in m.columns else [1,3,6], default=[1,3,6])
+    mf = m[m['horizon'].isin(hsel)] if hsel and 'horizon' in m.columns else m
+    show_cols = [c for c in ["commodity","model","horizon","mae_ratio_mean","mae_ratio_std","win_rate_vs_naive","coverage_95","n","mae_mean"] if c in mf.columns]
+    st.dataframe(mf[show_cols].sort_values([c for c in ['commodity','horizon','mae_ratio_mean'] if c in show_cols]), use_container_width=True, hide_index=True)
+    st.caption("Interpretasi: rasio MAE < 1 berarti lebih baik dari Naive. Win-rate = proporsi origin di mana model lebih baik dari Naive. Coverage 95% = proporsi aktual y masuk interval (nominal 95%; bila jauh dari 95% berarti interval belum terkalibrasi).")
+    if "mae_ratio_mean" in mf.columns:
+        fig = px.bar(mf.sort_values(["commodity","horizon","mae_ratio_mean"]), x="model", y="mae_ratio_mean", color="commodity",
+                     barmode="group", facet_col="horizon" if mf['horizon'].nunique()>1 else None,
+                     color_discrete_sequence=CHART_PALETTE,
+                     title="Rasio MAE / Naive (lebih kecil lebih baik; < 1 = lebih baik dari Naive)")
+        fig.add_hline(y=1.0, line_dash="dash", line_color="#111111")
+        style_plotly(fig, height=380)
+        st.plotly_chart(fig, use_container_width=True)
 
-st.markdown(f"#### Tabel Metrik Evaluasi — {commodity}")
-st.dataframe(sub[["model", "MAE", "RMSE", "MAPE", "MASE"]], width="stretch", hide_index=True)
-
-c1, c2 = st.columns(2, gap="medium")
-with c1:
-    fig_rmse = px.bar(
-        sub, x="model", y="RMSE", color="model", text_auto=".3f",
-        color_discrete_sequence=CHART_PALETTE, title="RMSE (Lebih Kecil Lebih Baik)",
-    )
-    fig_rmse.update_layout(showlegend=False)
-    style_plotly(fig_rmse, height=380)
-    st.plotly_chart(fig_rmse, width="stretch")
-
-with c2:
-    fig_mase = px.bar(
-        sub, x="model", y="MASE", color="model", text_auto=".3f",
-        color_discrete_sequence=CHART_PALETTE, title="MASE (Relatif Terhadap Baseline Naive)",
-    )
-    fig_mase.update_layout(showlegend=False)
-    style_plotly(fig_mase, height=380)
-    st.plotly_chart(fig_mase, width="stretch")
-
-st.markdown("#### Ringkasan Model Terbaik per Komoditas")
-col_a, col_b = st.columns(2, gap="medium")
-with col_a:
-    st.markdown("**Model Forecasting Terbaik (RMSE Terendah)**")
-    best_fc = metrics_df.sort_values("RMSE").groupby("commodity", as_index=False).first()
-    st.dataframe(best_fc[["commodity", "model", "MAE", "RMSE", "MAPE", "MASE"]], width="stretch", hide_index=True)
-
-with col_b:
-    st.markdown("**Direction Classifier Terbaik (F1 Tertinggi)**")
-    if not clf_df.empty:
-        best_clf = clf_df.sort_values("f1", ascending=False).groupby("commodity", as_index=False).first()
-        st.dataframe(best_clf[["commodity", "model", "accuracy", "precision", "recall", "f1"]], width="stretch", hide_index=True)
+st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Live</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Track Record Live</div></div>', unsafe_allow_html=True)
+st.caption("Track record live = forecast kind=live yang tanggal targetnya sudah punya realisasi. Digabung dengan harga aktual saat dibaca (bukan ditulis ke log).")
+if fc_live.empty or prices.empty:
+    st.info("Belum ada data live/price untuk menghitung track record.")
+else:
+    live = fc_live.copy()
+    live["target_date"] = pd.to_datetime(live["target_date"])
+    pr = prices[["series_id","obs_date","value"]].copy()
+    pr["obs_date"] = pd.to_datetime(pr["obs_date"])
+    merged = live.merge(pr, left_on=["series_id","target_date"], right_on=["series_id","obs_date"], how="left")
+    merged['commodity'] = merged['series_id'].map(name_map).fillna(merged['series_id'])
+    realized = merged.dropna(subset=["value"]).copy()
+    if realized.empty:
+        st.info("Belum ada realisasi untuk forecast live (target bulan masih di depan). Ini normal; track record akan terisi setelah bulan target lewat dan data harga aktual masuk.")
     else:
-        st.info("Data metrik klasifikasi belum tersedia.")
+        realized["abs_error"] = (realized["yhat"] - realized["value"]).abs()
+        realized["pct_error"] = ((realized["yhat"] - realized["value"]).abs() / realized["value"].abs()) * 100
+        st.dataframe(realized[["commodity","model","horizon","target_date","yhat","value","abs_error","pct_error"]].sort_values("target_date", ascending=False),
+                     use_container_width=True, hide_index=True)
 
-st.markdown("#### Ringkasan Lintas Semua Komoditas (Rata-rata MAPE % & MASE)")
-agg = metrics_df.groupby("model", as_index=False)[["MAPE", "MASE"]].mean().sort_values("MASE")
-st.dataframe(agg, width="stretch", hide_index=True)
-
-st.info(
-    "**Catatan Ilmiah (Efisiensi Pasar):** Pada data harga finansial/komoditas harian, model sederhana seperti **Naive** "
-    "atau **SARIMA** sering kali menyamai atau mengungguli model tree/boosting yang lebih kompleks (hipotesis *random walk* / "
-    "*Efficient Market Hypothesis*). Ini adalah temuan valid dalam Data Science, bukan kegagalan pemodelan."
-)
+st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Historical</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Backtest (Historis)</div></div>', unsafe_allow_html=True)
+st.caption("Label jelas: ini hasil backtest/CV historis (kind=backtest), bukan track record live.")
+if fc_back.empty:
+    st.info("Belum ada baris `kind=backtest` di `forecast_log` pada cache ini. Jalankan `python pipeline/run_b2_monthly_eval.py`.")
+else:
+    b = fc_back.copy()
+    b['commodity'] = b['series_id'].map(name_map).fillna(b['series_id'])
+    st.dataframe(b.head(300), use_container_width=True, hide_index=True)

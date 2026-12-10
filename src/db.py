@@ -97,14 +97,35 @@ def _load_dotenv_database_url() -> str | None:
     return None
 
 
+_NEON_STATE = {"available": None, "last_fail_ts": 0.0}
+
+
 def _get_conn():
+    """Return a Neon connection when configured/available.
+
+    Performance note: avoid retrying slow/unavailable Neon connections on every
+    table load. After a failure, use local CSV cache for a short cooldown.
+    """
+    import time
+
     url = _load_dotenv_database_url()
     if not url:
         return None
+
+    now = time.time()
+    # Cooldown failed connections for 120s to keep UI responsive.
+    if _NEON_STATE["available"] is False and (now - float(_NEON_STATE["last_fail_ts"])) < 120:
+        return None
+
     try:
         import psycopg2
-        return psycopg2.connect(url, connect_timeout=10)
+
+        conn = psycopg2.connect(url, connect_timeout=3)
+        _NEON_STATE["available"] = True
+        return conn
     except Exception as e:
+        _NEON_STATE["available"] = False
+        _NEON_STATE["last_fail_ts"] = now
         print(f"[WARN] Neon DB unavailable, using local cache fallback: {e}")
         return None
 

@@ -44,10 +44,7 @@ def validate_and_flag_series(df, series_id, spike_threshold=0.35):
 
 def detect_revisions(series_id, new_df, old_df):
     if old_df.empty or new_df.empty: return pd.DataFrame(columns=["series_id", "obs_date", "old_value", "new_value", "detected_at"])
-    old = old_df.copy(); new = new_df.copy()
-    old["obs_date"] = pd.to_datetime(old["obs_date"])
-    new["obs_date"] = pd.to_datetime(new["obs_date"])
-    merged = pd.merge(old[["obs_date", "value"]], new[["obs_date", "value"]], on="obs_date", suffixes=("_old", "_new"))
+    merged = pd.merge(old_df[["obs_date", "value"]], new_df[["obs_date", "value"]], on="obs_date", suffixes=("_old", "_new"))
     diffs = merged[merged["value_old"] != merged["value_new"]].copy()
     if diffs.empty: return pd.DataFrame()
     return pd.DataFrame({"series_id": series_id, "obs_date": diffs["obs_date"], "old_value": diffs["value_old"], "new_value": diffs["value_new"], "detected_at": datetime.date.today().isoformat()})

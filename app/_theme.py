@@ -2,8 +2,24 @@
 
 from __future__ import annotations
 
+import base64
 import html
+from pathlib import Path
+
 import streamlit as st
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+
+
+def _logo_data_uri() -> str:
+    # Prefer wide horizontal logo for header (matches Stratum lockup); fallback to square.
+    for name in ["Stratum Data Layers Logo.png", "Stratum Data Layers Logo (Square).png"]:
+        path = ROOT_DIR / name
+        if path.exists():
+            b64 = base64.b64encode(path.read_bytes()).decode("utf-8")
+            return f"data:image/png;base64,{b64}"
+    return ""
+
 
 TOKENS = {
     "slate_900": "#111111",
@@ -34,167 +50,201 @@ _CUSTOM_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 :root {
-    --forest-900: #0B3D2E;
-    --forest-800: #14532D;
-    --emerald-600: #0D9488;
-    --emerald-500: #10B981;
-    --emerald-100: #D1FAE5;
-    --cream-50: #F7F9F3;
-    --cream-100: #F0F2E9;
-    --surface: #FFFFFF;
-    --gold-500: #E9C46A;
-    --gold-600: #D4A017;
-    --earth-500: #A47148;
-    --text-main: #0F172A;
-    --text-muted: #475569;
-    --border-hairline: rgba(11, 61, 46, 0.10);
-    --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    --stratum-bg: #EEF1EC;
+    --stratum-surface: rgba(255, 255, 255, 0.72);
+    --stratum-surface-solid: #FFFFFF;
+    --stratum-lime: #B4F04B;
+    --stratum-lime-line: #84CC16;
+    --stratum-green: #0F5B2E;
+    --stratum-text: #111111;
+    --stratum-muted: #4B5B67;
+    --stratum-border: rgba(17, 17, 17, 0.10);
+    --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --glass-blur: blur(14px);
 }
 
 html, body, [class*="css"], .stApp {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
-    background-color: var(--cream-50) !important;
-    color: var(--text-main);
+    color: var(--stratum-text);
+}
+
+.stApp {
+    background:
+        radial-gradient(900px 420px at 8% -5%, rgba(180, 240, 75, 0.28), transparent 60%),
+        radial-gradient(700px 360px at 92% 0%, rgba(15, 91, 46, 0.10), transparent 60%),
+        radial-gradient(500px 260px at 50% 100%, rgba(253, 230, 138, 0.18), transparent 65%),
+        linear-gradient(180deg, #F4F6F3 0%, #ECEFEA 45%, #E8EBE7 100%) !important;
 }
 
 .block-container {
-    padding-top: 1.25rem !important;
-    padding-bottom: 2rem !important;
-    max-width: 1480px;
-    width: 100%;
-    box-sizing: border-box;
+    padding-top: 0.9rem !important;
+    padding-bottom: 1.6rem !important;
+    max-width: 1400px;
 }
 
-/* Ensure flex/grid children never force horizontal overflow */
-[data-testid="stColumn"], .ds-panel, .ds-ticker-strip, .ds-watch-row, .ds-hero-dark {
+[data-testid="stColumn"], .ds-panel, .ds-ticker-strip, .ds-hero-dark {
     min-width: 0;
     box-sizing: border-box;
 }
 
-/* Hide Streamlit footer, menu & deploy button while keeping sidebar expand/collapse button visible */
-footer, #MainMenu, [data-testid="stAppDeployButton"] {
-    display: none !important;
+/* Vertical rhythm */
+[data-testid="stVerticalBlock"] { gap: 0.7rem; }
+.stMarkdown { margin-bottom: 0 !important; }
+.stRadio [role="radiogroup"] { gap: 0.35rem !important; flex-wrap: wrap; }
+.stRadio label[data-baseweb="radio"] {
+    background: rgba(255,255,255,0.62);
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid rgba(17,17,17,0.08);
+    margin-right: 0 !important;
 }
+.stRadio label[data-baseweb="radio"] > div:first-child { display: none; }
+.stRadio label[data-baseweb="radio"] p { font-size: 0.8rem; font-weight: 600; color: #475569; }
+div[data-testid="stRadio"] > label { font-size: 0.74rem !important; font-weight: 700 !important; color: #52606D !important; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Hide Streamlit chrome */
+footer, #MainMenu, [data-testid="stAppDeployButton"], [data-testid="stToolbar"] { display: none !important; }
 header[data-testid="stHeader"] {
     background: transparent !important;
+    height: 0rem !important;
+    min-height: 0rem !important;
+    z-index: 0 !important;
 }
-[data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] {
-    color: var(--forest-900) !important;
-    background: var(--surface) !important;
-    border: 1px solid var(--border-hairline) !important;
-    border-radius: 10px !important;
-    box-shadow: var(--shadow-card) !important;
-}
+[data-testid="stDecoration"] { display: none !important; }
+[data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] { display: none !important; }
 
-/* Forest 900 Sidebar */
-section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0B3D2E 0%, #082F23 100%) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
-}
-section[data-testid="stSidebar"] * {
-    color: #ECFDF5 !important;
-}
-section[data-testid="stSidebar"] [data-testid="stSidebarNav"]::before {
-    content: "🌿 ASEAN Commodity\\A CRISP-DM Forecast & Trade";
-    white-space: pre-line;
-    display: block;
-    padding: 0.9rem 1rem 0.85rem 1rem;
-    margin: 0 0.5rem 0.65rem 0.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    font-size: 0.95rem;
-    font-weight: 700;
-    line-height: 1.45;
-    color: #FFFFFF;
-}
-section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"] {
-    border-radius: 10px;
-    margin: 2px 8px;
-    padding: 0.45rem 0.75rem;
-    transition: background-color 0.15s ease;
-}
-section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"]:hover {
-    background-color: rgba(255, 255, 255, 0.08) !important;
-}
-section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"][aria-current="page"] {
-    background-color: rgba(13, 148, 136, 0.28) !important;
-    border: 1px solid rgba(233, 196, 106, 0.35);
-    font-weight: 600 !important;
-}
+/* Sidebar disembunyikan (status dipindah ke halaman) */
+section[data-testid="stSidebar"] { display: none !important; }
+[data-testid="stSidebarCollapsedControl"] { display: none !important; }
 
-/* Top Terminal Bar */
+/* Top Bar */
 .ds-topbar {
-    background: var(--surface);
-    border: 1px solid var(--border-hairline);
+    background: rgba(255, 255, 255, 0.66);
+    border: 1px solid rgba(255,255,255,0.82);
     border-radius: 14px;
-    padding: 0.9rem 1.25rem;
-    margin-bottom: 0.95rem;
-    box-shadow: var(--shadow-card);
+    padding: 0.75rem 1.15rem;
+    margin-bottom: 0.6rem;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+    backdrop-filter: blur(18px) saturate(125%);
+    -webkit-backdrop-filter: blur(18px) saturate(125%);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 1002;
 }
+.ds-brand { display:flex; align-items:center; gap:0.85rem; }
+.ds-logo-mark {
+    height: 44px; width: auto; min-width: 44px;
+    background: transparent;
+    display:flex; align-items:center; justify-content:flex-start;
+    overflow: visible;
+    flex: 0 0 auto;
+}
+.ds-logo-mark img { height: 42px; width: auto; max-width: 260px; object-fit: contain; display:block; }
+.ds-logo-mark.logo-square img { width: 44px; height: 44px; }
+.ds-logo-mark span { color:#0F5B2E; font-weight:800; font-size:1rem; line-height:1; }
+.ds-brand-name { display:none; }
 .ds-topbar-title {
     margin: 0;
-    font-size: clamp(1.08rem, 1.3vw + 0.55rem, 1.35rem);
+    font-size: clamp(1.05rem, 1.2vw + 0.55rem, 1.35rem);
     font-weight: 700;
-    color: var(--forest-900);
+    color: var(--stratum-text);
     letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
 }
 .ds-topbar-sub {
-    margin: 0.18rem 0 0 0;
-    font-size: clamp(0.78rem, 0.4vw + 0.68rem, 0.875rem);
-    color: var(--text-muted);
-    overflow-wrap: anywhere;
+    margin: 0.28rem 0 0 0;
+    font-size: 0.9rem;
+    color: #5F6B76;
+    font-weight: 500;
 }
 .ds-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.7rem;
+    gap: 0.45rem;
+    padding: 0.42rem 0.9rem;
     border-radius: 999px;
-    font-size: 0.76rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    background: var(--emerald-100);
-    color: var(--forest-900);
-    border: 1px solid rgba(13, 148, 136, 0.22);
+    background: #F3FBEA;
+    color: #1F6A37;
+    border: 1px solid rgba(132, 204, 22, 0.35);
     white-space: nowrap;
 }
-.ds-pill-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--emerald-500);
+.ds-pill-dot { width: 8px; height: 8px; border-radius: 50%; background: #84CC16; box-shadow: 0 0 0 3px rgba(132,204,22,0.12); }
+
+/* Nav pills (st.page_link) */
+.nav-pills {
+    margin: 0 0 0.85rem 0;
+    padding: 0.35rem 0.1rem 0.4rem 0.1rem;
+    position: sticky;
+    top: 4.15rem;
+    z-index: 1001;
+    background: rgba(244, 246, 243, 0.42);
+    backdrop-filter: blur(14px) saturate(115%);
+    -webkit-backdrop-filter: blur(14px) saturate(115%);
+    border-radius: 12px;
+}
+.nav-pills [data-testid="stHorizontalBlock"] { gap: 0.75rem !important; align-items: stretch; }
+.nav-pills [data-testid="stPageLink"] a {
+    background: rgba(255,255,255,0.58) !important;
+    border: 1px solid rgba(255,255,255,0.75) !important;
+    border-radius: 10px !important;
+    padding: 0.55rem 0.85rem !important;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.03) !important;
+    color: #5F6B76 !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+    text-align: center;
+    justify-content: center;
+    min-height: 42px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+.nav-pills [data-testid="stPageLink"] a p { color: inherit !important; font-weight: 600 !important; }
+.nav-pills [data-testid="stPageLink"] a:hover {
+    border-color: rgba(15,91,46,0.20) !important;
+    background: rgba(255,255,255,0.82) !important;
+    color: #1A1A1A !important;
+    transform: translateY(-1px);
+}
+.nav-pills [data-testid="stPageLink"] a[aria-current="page"] {
+    background: linear-gradient(180deg, #C7EE63 0%, #B6E44F 100%) !important;
+    border-color: #A6D447 !important;
+    color: #1A1A1A !important;
+    box-shadow: 0 8px 18px rgba(132,204,22,0.18) !important;
 }
 
-/* Terminal Panel Card */
+/* Panels / cards */
 .ds-panel {
-    background: var(--surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: 14px;
-    padding: 0.95rem 1.05rem;
-    box-shadow: var(--shadow-card);
-    margin-bottom: 0.75rem;
+    background: rgba(255,255,255,0.68);
+    border: 1px solid rgba(255,255,255,0.78);
+    border-radius: 18px;
+    padding: 0.95rem 1rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    margin-bottom: 0.8rem;
+    backdrop-filter: blur(14px) saturate(115%);
+    -webkit-backdrop-filter: blur(14px) saturate(115%);
 }
 .ds-panel-hdr {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text-muted);
+    color: #52606D;
     margin-bottom: 0.65rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.5rem;
 }
-
-/* Ticker Header Strip (Center Column Top) */
 .ds-ticker-strip {
-    background: var(--surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: 14px;
+    background: rgba(255,255,255,0.58);
+    border: 1px solid rgba(255,255,255,0.72);
+    border-radius: 20px;
     padding: 0.85rem 1.1rem;
     box-shadow: var(--shadow-card);
     display: flex;
@@ -202,207 +252,207 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"][aria-current="
     align-items: center;
     flex-wrap: wrap;
     gap: 0.8rem;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.75rem;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
 }
-.ds-ticker-sym {
-    font-size: clamp(1rem, 0.8vw + 0.7rem, 1.2rem);
-    font-weight: 700;
-    color: var(--forest-900);
+.ds-hero-warm {
+    background: linear-gradient(135deg, rgba(255,255,255,0.72) 0%, rgba(243,251,234,0.72) 45%, rgba(255,247,230,0.58) 100%);
+    border: 1px solid rgba(255,255,255,0.78);
+    border-radius: 18px;
+    padding: 1rem 1.05rem;
+    box-shadow: 0 8px 22px rgba(15,23,42,0.05);
+    backdrop-filter: blur(16px) saturate(120%);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
+    margin-bottom: 0.85rem;
 }
-.ds-ticker-meta {
-    font-size: 0.78rem;
-    color: var(--text-muted);
+.ds-hero-warm h2 { margin:0 0 0.2rem 0; font-size:1.15rem; color:#183B2A; letter-spacing:-0.01em; line-height:1.25; }
+.ds-hero-warm p { margin:0; color:#52606D; font-size:0.84rem; line-height:1.5; }
+.ds-kpi-row { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap:0.75rem; margin-top:0.85rem; }
+.ds-kpi {
+    background: rgba(255,255,255,0.62);
+    border: 1px solid rgba(255,255,255,0.8);
+    border-radius: 14px;
+    padding: 0.72rem 0.85rem;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.03);
 }
-.ds-ticker-stats {
-    display: flex;
-    gap: 0.75rem 1.25rem;
-    flex-wrap: wrap;
-}
-.ds-stat-lbl {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-.ds-stat-val {
-    font-size: clamp(0.88rem, 0.5vw + 0.72rem, 1rem);
-    font-weight: 700;
-    color: var(--text-main);
-    font-variant-numeric: tabular-nums;
-}
+.ds-kpi-label { font-size:0.66rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:#64748B; margin-bottom:0.2rem; }
+.ds-kpi-value { font-size:1.05rem; font-weight:800; color:#163A2A; font-variant-numeric: tabular-nums; }
+.ds-kpi-note { font-size:0.7rem; color:#6B7280; margin-top:0.15rem; line-height:1.35; }
+.ds-ticker-sym { font-size: 1.1rem; font-weight: 700; color: var(--stratum-text); }
+.ds-ticker-meta { font-size: 0.78rem; color: var(--stratum-muted); }
+.ds-ticker-stats { display: flex; gap: 0.75rem 1.25rem; flex-wrap: wrap; }
+.ds-stat-lbl { font-size: 0.7rem; color: var(--stratum-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.ds-stat-val { font-size: 1rem; font-weight: 700; color: var(--stratum-text); font-variant-numeric: tabular-nums; }
 
-/* Watchlist Row Cards */
+/* Watchlist */
 .ds-watch-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.5rem;
-    padding: 0.55rem 0.7rem;
-    border-radius: 10px;
-    border: 1px solid var(--border-hairline);
-    background: var(--surface);
-    margin-bottom: 0.42rem;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 0.35rem 0.5rem; padding: 0.55rem 0.7rem; border-radius: 14px;
+    border: 1px solid var(--stratum-border); background: var(--stratum-surface); margin-bottom: 0.42rem;
     font-variant-numeric: tabular-nums;
 }
-.ds-watch-row.active {
-    background: var(--cream-100);
-    border-color: var(--emerald-600);
-    box-shadow: inset 3px 0 0 var(--forest-900);
-}
-.ds-watch-name {
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--text-main);
-}
-.ds-watch-sub {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-}
-.ds-watch-price {
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: var(--text-main);
-    text-align: right;
-}
-.ds-up { color: #047857; font-weight: 600; font-size: 0.74rem; }
+.ds-watch-row.active { background: #F7FBF2; border-color: rgba(132,204,22,0.45); box-shadow: inset 3px 0 0 var(--stratum-green); }
+.ds-watch-name { font-size: 0.84rem; font-weight: 700; color: var(--stratum-text); }
+.ds-watch-sub { font-size: 0.7rem; color: var(--stratum-muted); }
+.ds-watch-price { font-size: 0.86rem; font-weight: 700; color: var(--stratum-text); text-align: right; }
+.ds-up { color: #166534; font-weight: 600; font-size: 0.74rem; }
 .ds-down { color: #B91C1C; font-weight: 600; font-size: 0.74rem; }
 
-/* Dark Forest Signal & Forecast Panel (Right Column) */
+/* Dark hero panel */
 .ds-hero-dark {
-    background: linear-gradient(155deg, #0B3D2E 0%, #14532D 100%);
+    background: linear-gradient(155deg, #0F5B2E 0%, #164D2A 100%);
     color: #FFFFFF;
-    border-radius: 14px;
+    border-radius: 20px;
     padding: 1.05rem 1.15rem;
-    box-shadow: 0 8px 20px rgba(11, 61, 46, 0.14);
-    border: 1px solid rgba(233, 196, 106, 0.28);
+    box-shadow: 0 8px 20px rgba(15, 91, 46, 0.14);
+    border: 1px solid rgba(180, 240, 75, 0.28);
     margin-bottom: 0.75rem;
 }
-.ds-hero-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.55rem;
-}
-.ds-hero-eyebrow {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #A7F3D0;
-}
-.ds-hero-badge {
-    font-size: 0.68rem;
-    font-weight: 700;
-    padding: 0.16rem 0.5rem;
-    border-radius: 999px;
-    background: rgba(233, 196, 106, 0.2);
-    color: #E9C46A;
-    border: 1px solid rgba(233, 196, 106, 0.45);
-}
-.ds-hero-main {
-    font-size: clamp(1.15rem, 1vw + 0.85rem, 1.45rem);
-    font-weight: 700;
-    color: #FFFFFF;
-    margin: 0.1rem 0;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-}
-.ds-hero-sub {
-    font-size: 0.79rem;
-    color: #D1FAE5;
-    margin-bottom: 0.8rem;
-}
-.ds-hero-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: 0.6rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    padding-top: 0.7rem;
-}
-.ds-hero-stat-label {
-    font-size: 0.68rem;
-    color: #A7F3D0;
-}
-.ds-hero-stat-val {
-    font-size: 0.94rem;
-    font-weight: 700;
-    color: #E9C46A;
-    font-variant-numeric: tabular-nums;
-}
+.ds-hero-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem; gap:0.5rem; }
+.ds-hero-eyebrow { font-size:0.7rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#D9F99D; }
+.ds-hero-badge { font-size:0.68rem; font-weight:700; padding:0.16rem 0.55rem; border-radius:999px; background: rgba(180,240,75,0.18); color:#D9F99D; border:1px solid rgba(180,240,75,0.35); }
+.ds-hero-main { font-size: 1.35rem; font-weight:700; color:#FFFFFF; margin:0.1rem 0; font-variant-numeric: tabular-nums; overflow-wrap:anywhere; }
+.ds-hero-sub { font-size:0.79rem; color:#EAF7D6; margin-bottom:0.8rem; }
+.ds-hero-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap:0.6rem; border-top:1px solid rgba(255,255,255,0.16); padding-top:0.7rem; }
+.ds-hero-stat-label { font-size:0.68rem; color:#D9F99D; }
+.ds-hero-stat-val { font-size:0.94rem; font-weight:700; color:#F7FEE7; font-variant-numeric: tabular-nums; }
 
-/* Native Streamlit metric, dataframe, chart, button polish */
+/* Native Streamlit components */
 [data-testid="stMetric"] {
-    background: var(--surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: 14px;
+    background: rgba(255,255,255,0.58);
+    border: 1px solid rgba(255,255,255,0.72);
+    border-radius: 20px;
     padding: 0.85rem 1rem;
     box-shadow: var(--shadow-card);
+    backdrop-filter: blur(14px) saturate(115%);
+    -webkit-backdrop-filter: blur(14px) saturate(115%);
 }
 [data-testid="stDataFrame"], .stPlotlyChart {
-    background: var(--surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: 14px;
+    background: rgba(255,255,255,0.58);
+    border: 1px solid rgba(255,255,255,0.72);
+    border-radius: 20px;
     padding: 0.45rem;
     box-shadow: var(--shadow-card);
     max-width: 100%;
     overflow-x: auto;
-}
-
-/* Responsive Breakpoints (Compact Desktop, Tablet, Mobile & Browser Zoom 125%-200%) */
-@media (max-width: 1199px) {
-    [data-testid="stHorizontalBlock"] {
-        flex-wrap: wrap !important;
-        gap: 0.85rem !important;
-    }
-    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
-        flex: 1 1 260px !important;
-        min-width: 240px !important;
-    }
-}
-@media (max-width: 767px) {
-    .block-container {
-        padding-left: 0.85rem !important;
-        padding-right: 0.85rem !important;
-    }
-    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
-        flex: 1 1 100% !important;
-        min-width: 100% !important;
-    }
-    .ds-topbar, .ds-ticker-strip {
-        padding: 0.8rem 0.9rem;
-    }
+    backdrop-filter: blur(14px) saturate(115%);
+    -webkit-backdrop-filter: blur(14px) saturate(115%);
 }
 .stSelectbox > div > div, .stMultiSelect > div > div {
-    border-radius: 10px !important;
-    border-color: var(--border-hairline) !important;
-    background-color: var(--surface) !important;
+    border-radius: 12px !important;
+    border-color: rgba(17,17,17,0.10) !important;
+    background-color: rgba(255,255,255,0.72) !important;
+    backdrop-filter: blur(8px);
 }
 .stButton > button {
-    border-radius: 10px !important;
-    border: 1px solid var(--border-hairline) !important;
-    font-weight: 600 !important;
-    font-size: 0.8rem !important;
-}
-.stAlert {
     border-radius: 12px !important;
-    border: 1px solid var(--border-hairline) !important;
+    border: 1px solid rgba(17,17,17,0.10) !important;
+    font-weight: 600 !important;
+    background: rgba(255,255,255,0.72) !important;
 }
+.stAlert { border-radius: 14px !important; border: 1px solid rgba(17,17,17,0.08) !important; backdrop-filter: blur(8px); }
 .ds-sidebar-box {
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 0.75rem 0.85rem;
-    margin-top: 1rem;
+    background: rgba(255,255,255,0.58);
+    border: 1px solid rgba(255,255,255,0.72);
+    border-radius: 16px;
+    padding: 0.8rem 0.9rem;
+    margin-top: 0.75rem;
     font-size: 0.78rem;
     line-height: 1.45;
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+@media (max-width: 900px) {
+    .ds-topbar { padding: 0.8rem 0.9rem; }
+    .block-container { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
 }
 </style>
 """
 
 
+def _nav_pages() -> list[list[tuple[str, str]]]:
+    """Return candidate (path,label) lists for st.page_link.
+
+    Streamlit requires paths relative to the entrypoint script.
+    """
+    from pathlib import Path as _Path
+    main_script = ""
+    main_parent = ""
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        ctx = get_script_run_ctx()
+        if ctx and getattr(ctx, "main_script_path", None):
+            p = _Path(ctx.main_script_path)
+            main_script = p.name.lower()
+            main_parent = p.parent.name.lower()
+    except Exception:
+        pass
+
+    # Entrypoint is app/Home.py (recommended)
+    if main_script == "home.py" or main_parent != "pages":
+        return [[
+            ("Home.py", "Home"),
+            ("pages/1_Forecast.py", "Forecast"),
+            ("pages/2_Model_Comparison.py", "Akurasi Model"),
+            ("pages/3_Direction_Classifier.py", "Risiko & Regime"),
+            ("pages/4_ASEANstats.py", "ASEAN & Komoditas"),
+        ]]
+
+    # Entrypoint is a file inside pages/ (direct run). Sibling pages are relative.
+    # Home may not be linkable as ../Home.py in all Streamlit versions; try both.
+    return [[
+        ("../Home.py", "Home"),
+        ("1_Forecast.py", "Forecast"),
+        ("2_Model_Comparison.py", "Akurasi Model"),
+        ("3_Direction_Classifier.py", "Risiko & Regime"),
+        ("4_ASEANstats.py", "ASEAN & Komoditas"),
+    ], [
+        ("Home.py", "Home"),
+        ("pages/1_Forecast.py", "Forecast"),
+        ("pages/2_Model_Comparison.py", "Akurasi Model"),
+        ("pages/3_Direction_Classifier.py", "Risiko & Regime"),
+        ("pages/4_ASEANstats.py", "ASEAN & Komoditas"),
+    ]]
+
+
+def render_nav() -> None:
+    """Horizontal top navigation (pill) using st.page_link."""
+    st.markdown('<div class="nav-pills">', unsafe_allow_html=True)
+    cols = st.columns(5)
+    candidates = _nav_pages()
+    # pick first candidate set where the first link works
+    pages = candidates[0]
+    for cand in candidates:
+        try:
+            # dry-run check by resolving against current main script dir is not exposed;
+            # so attempt render with fallback per-link.
+            pages = cand
+            break
+        except Exception:
+            continue
+    for col, (path, label) in zip(cols, pages):
+        with col:
+            try:
+                st.page_link(path, label=label)
+            except Exception:
+                # fallback: try alternate form
+                alt = path.replace("pages/", "") if path.startswith("pages/") else f"pages/{path}" if path.endswith('.py') and '/' not in path and path != 'Home.py' else path
+                if alt == path and path == "Home.py":
+                    alt = "../Home.py"
+                elif alt == path and path == "../Home.py":
+                    alt = "Home.py"
+                try:
+                    st.page_link(alt, label=label)
+                except Exception:
+                    st.markdown(f"<div style='padding:0.72rem 1rem;border:1px solid rgba(17,17,17,0.12);border-radius:12px;background:rgba(255,255,255,0.58);color:#6B7280;font-weight:600;text-align:center'>{html.escape(label)}</div>", unsafe_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
+
+
 def apply_theme(title: str, subtitle: str, badge_text: str | None = None) -> None:
-    """Inject design system CSS and clean topbar (brand header sits above sidebar nav via CSS)."""
+    """Inject Stratum design system CSS, topbar, and horizontal nav."""
     st.markdown(_CUSTOM_CSS, unsafe_allow_html=True)
 
     badge_html = (
@@ -410,43 +460,39 @@ def apply_theme(title: str, subtitle: str, badge_text: str | None = None) -> Non
         if badge_text
         else ""
     )
+    logo_src = _logo_data_uri()
+    wide_exists = (ROOT_DIR / "Stratum Data Layers Logo.png").exists()
+    mark_class = "ds-logo-mark" + ("" if wide_exists else " logo-square")
+    logo_inner = (
+        f'<img src="{logo_src}" alt="Stratum logo" />' if logo_src else '<span style="font-weight:800;color:#0F5B2E;font-size:1.2rem;">STRATUM</span>'
+    )
     st.markdown(
         f"""
         <div class="ds-topbar">
-            <div>
-                <h1 class="ds-topbar-title">{html.escape(title)}</h1>
-                <p class="ds-topbar-sub">{html.escape(subtitle)}</p>
+            <div class="ds-brand">
+                <div class="{mark_class}">{logo_inner}</div>
             </div>
             {badge_html}
         </div>
         """,
         unsafe_allow_html=True,
     )
+    render_nav()
 
 
 def render_sidebar_status(status_title: str, status_detail: str) -> None:
-    """Render a clean system status card in the sidebar."""
-    with st.sidebar:
-        st.markdown(
-            f"""
-            <div class="ds-sidebar-box">
-                <div style="font-weight: 600; color: #E9C46A; margin-bottom: 0.25rem;">● {html.escape(status_title)}</div>
-                <div style="color: #D1FAE5; font-size: 0.74rem;">{html.escape(status_detail)}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
+    """Compatibility no-op: sidebar is hidden in Stratum layout."""
+    return
 
 def style_plotly(fig, height: int | None = None):
-    """Apply clean, grid-light styling harmonized with Forest/Emerald/Cream tokens."""
+    """Apply clean, warm/glass-friendly styling harmonized with Stratum tokens."""
     layout_kwargs = dict(
         autosize=True,
-        font=dict(family="Plus Jakarta Sans, sans-serif", color=TOKENS["slate_900"], size=12),
+        font=dict(family="Plus Jakarta Sans, sans-serif", color="#243B2F", size=12),
         paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        margin=dict(l=12, r=12, t=48, b=16),
-        title_font=dict(size=14, color=TOKENS["forest_900"], family="Plus Jakarta Sans, sans-serif"),
+        plot_bgcolor="rgba(255,255,255,0.0)",
+        margin=dict(l=16, r=16, t=44, b=18),
+        title_font=dict(size=14, color=TOKENS["primary_dark"], family="Plus Jakarta Sans, sans-serif"),
         legend=dict(
             orientation="h",
             yanchor="bottom",
@@ -454,17 +500,27 @@ def style_plotly(fig, height: int | None = None):
             xanchor="left",
             x=0,
             bgcolor="rgba(255,255,255,0)",
+            font=dict(size=11, color="#52606D"),
         ),
-        hoverlabel=dict(bgcolor=TOKENS["forest_900"], font_color="#FFFFFF", font_size=12),
+        hovermode="x unified",
+        hoverlabel=dict(bgcolor="#163A2A", font_color="#F8FAF7", font_size=12, bordercolor="#163A2A"),
     )
     if height is not None:
         layout_kwargs["height"] = height
     fig.update_layout(**layout_kwargs)
-    fig.update_xaxes(showgrid=False, linecolor=TOKENS["slate_300"], tickfont=dict(color=TOKENS["slate_600"]))
+    fig.update_xaxes(
+        showgrid=False,
+        linecolor="rgba(17,17,17,0.10)",
+        tickfont=dict(color="#64748B"),
+        title_font=dict(color="#64748B"),
+    )
     fig.update_yaxes(
         showgrid=True,
-        gridcolor="rgba(15, 23, 42, 0.06)",
+        gridcolor="rgba(15, 91, 46, 0.08)",
         zeroline=False,
-        tickfont=dict(color=TOKENS["slate_600"]),
+        tickfont=dict(color="#64748B"),
+        title_font=dict(color="#64748B"),
     )
+    # soften lines for a cleaner look
+    fig.update_traces(line=dict(width=2.4), selector=dict(mode="lines"))
     return fig
