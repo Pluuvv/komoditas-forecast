@@ -132,6 +132,26 @@ else:
 if fx_note:
     st.info(fx_note)
 
+st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Trend Index</div><div class="ds-section-title">Indeks Harga (Base = 100)</div><div class="ds-section-sub">Bandingkan pergerakan relatif antar komoditas pada rentang waktu yang sama.</div></div></div>', unsafe_allow_html=True)
+tf_offsets = {"1Y": pd.DateOffset(years=1), "3Y": pd.DateOffset(years=3), "5Y": pd.DateOffset(years=5), "10Y": pd.DateOffset(years=10)}
+max_dt = df["obs_date"].max()
+cutoff = df["obs_date"].min() if tf == "ALL" else max(df["obs_date"].min(), max_dt - tf_offsets[tf])
+filtered = df[df["obs_date"] >= cutoff].copy()
+if currency == "IDR":
+    filtered = filtered.dropna(subset=["display_value"])
+if filtered.empty:
+    st.info("Tidak ada data untuk rentang/filter ini.")
+else:
+    filtered = filtered.sort_values(["commodity","obs_date"])
+    filtered["indexed"] = filtered.groupby("commodity")["display_value"].transform(lambda s: (s / s.iloc[0]) * 100.0)
+    fig = px.line(filtered, x="obs_date", y="indexed", color="commodity", color_discrete_sequence=CHART_PALETTE,
+                  labels={"obs_date":"Tanggal","indexed":"Indeks (Base=100)","commodity":"Komoditas"})
+    fig.update_layout(legend_title_text="Komoditas", yaxis_title="Indeks (Base=100)", xaxis_title=None)
+    fig.update_traces(mode="lines", line=dict(width=2.6), hovertemplate="%{fullData.name}<br>%{x|%b %Y}: %{y:.2f}<extra></extra>")
+    fig.update_yaxes(ticksuffix="")
+    style_plotly(fig, height=390)
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
 
 def _fmt_pct(v):
     if v is None:
@@ -192,26 +212,6 @@ for i, name in enumerate(commodities):
         """,
             unsafe_allow_html=True,
         )
-
-st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Trend Index</div><div class="ds-section-title">Indeks Harga (Base = 100)</div><div class="ds-section-sub">Bandingkan pergerakan relatif antar komoditas pada rentang waktu yang sama.</div></div></div>', unsafe_allow_html=True)
-tf_offsets = {"1Y": pd.DateOffset(years=1), "3Y": pd.DateOffset(years=3), "5Y": pd.DateOffset(years=5), "10Y": pd.DateOffset(years=10)}
-max_dt = df["obs_date"].max()
-cutoff = df["obs_date"].min() if tf == "ALL" else max(df["obs_date"].min(), max_dt - tf_offsets[tf])
-filtered = df[df["obs_date"] >= cutoff].copy()
-if currency == "IDR":
-    filtered = filtered.dropna(subset=["display_value"])
-if filtered.empty:
-    st.info("Tidak ada data untuk rentang/filter ini.")
-else:
-    filtered = filtered.sort_values(["commodity","obs_date"])
-    filtered["indexed"] = filtered.groupby("commodity")["display_value"].transform(lambda s: (s / s.iloc[0]) * 100.0)
-    fig = px.line(filtered, x="obs_date", y="indexed", color="commodity", color_discrete_sequence=CHART_PALETTE,
-                  labels={"obs_date":"Tanggal","indexed":"Indeks (Base=100)","commodity":"Komoditas"})
-    fig.update_layout(legend_title_text="Komoditas", yaxis_title="Indeks (Base=100)", xaxis_title=None)
-    fig.update_traces(mode="lines", line=dict(width=2.6), hovertemplate="%{fullData.name}<br>%{x|%b %Y}: %{y:.2f}<extra></extra>")
-    fig.update_yaxes(ticksuffix="")
-    style_plotly(fig, height=390)
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
 st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Modules</div><div class="ds-section-title">Ringkasan Modul</div><div class="ds-section-sub">Masuk ke detail forecast, akurasi model, risiko/regime, dan konteks ASEAN.</div></div></div>', unsafe_allow_html=True)
 c1,c2,c3,c4 = st.columns(4)
