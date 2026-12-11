@@ -151,4 +151,62 @@ class TestMonthlyPipeline(unittest.TestCase):
         if not df.empty: self.assertEqual(df["kind"].iloc[0], "live"); self.assertTrue((df["kind"] == "live").all())
 
 
+class TestMonthlyModelsAndAnalytics(unittest.TestCase):
+    """B2 & B3 unit tests for monthly models, anti-leakage, evaluation, and dashboard analytics."""
+
+    @classmethod
+    def setUpClass(cls):
+        dates = pd.date_range("2015-01-01", periods=100, freq="MS")
+        vals = 100.0 + np.cumsum(np.sin(np.arange(100) * 0.3) * 2.0 + 0.5)
+        cls.series = pd.DataFrame({"date": dates, "y": np.maximum(10.0, vals)})
+
+    def test_monthly_features_no_future_leakage(self):
+        from src.monthly.features import add_lag_features
+        base = add_lag_features(self.series)
+        perturbed = self.series.copy()
+        perturbed.iloc[-1, perturbed.columns.get_loc("y")] *= 5.0
+        changed = add_lag_features(perturbed)
+        feat_cols = [c for c in base.columns if c.startswith("lag_") or c.startswith("roll_")]
+        max_diff = (base.iloc[:-2][feat_cols] - changed.iloc[:-2][feat_cols]).abs().max().max()
+        self.assertEqual(float(max_diff), 0.0)
+
+    def test_monthly_models_contract(self):
+        from src.monthly.models import forecast_model
+        last_dt = pd.Timestamp(self.series["date"].max())
+        for m in ["Naive", "ETS", "ARIMA", "LightGBM", "Ensemble"]:
+            with self.subTest(model=m):
+                fc = forecast_model(m, self.series, horizon=3, seasonal=False)
+                self.assertEqual(len(fc), 3)
+                for col in ["horizon", "target_date", "yhat", "lower", "upper", "interval_method", "interval_level"]:
+                    self.assertIn(col, fc.columns)
+                self.assertTrue((pd.to_datetime(fc["target_date"]) > last_dt).all())
+                self.assertTrue((pd.to_datetime(fc["target_date"]).dt.day == 1).all())
+                self.assertTrue((fc["lower"] <= fc["yhat"]).all())
+                self.assertTrue((fc["yhat"] <= fc["upper"]).all())
+
+    def test_monthly_evaluate_series_ratios_and_oos(self):
+        from src.monthly.evaluate import evaluate_series
+        summary, detail, backtest = evaluate_series(
+            self.series, "TEST", seasonal=False, horizons=(1, 3), start_origin="2020-01-01", step_months=6
+        )
+        self.assertFalse(summary.empty)
+        self.assertTrue(np.isfinite(summary["mae_ratio_mean"]).all())
+        self.assertTrue(((summary["win_rate_vs_naive"] >= 0.0) & (summary["win_rate_vs_naive"] <= 1.0)).all())
+        self.assertTrue(((summary["coverage_95"] >= 0.0) & (summary["coverage_95"] <= 1.0)).all())
+        self.assertTrue((backtest["kind"] == "backtest").all())
+
+    def test_monthly_analytics_helpers(self):
+        from src.monthly_analytics import pct_change_n, indexed_base100, drawdown_pct
+        s = pd.Series([100.0, 110.0, 121.0])
+        self.assertAlmostEqual(pct_change_n(s, 1), 10.0, places=4)
+        self.assertAlmostEqual(pct_change_n(s, 2), 21.0, places=4)
+        dd = drawdown_pct(pd.Series([100.0, 120.0, 90.0]))
+        self.assertAlmostEqual(float(dd.iloc[-1]), -25.0, places=4)
+        df_idx = indexed_base100(
+            pd.DataFrame({"obs_date": ["2024-01-01", "2024-02-01"], "commodity": ["A", "A"], "value": [50.0, 75.0]})
+        )
+        self.assertAlmostEqual(float(df_idx["indexed"].iloc[0]), 100.0, places=4)
+        self.assertAlmostEqual(float(df_idx["indexed"].iloc[1]), 150.0, places=4)
+
+
 if __name__ == "__main__": unittest.main()

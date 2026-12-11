@@ -69,17 +69,15 @@ html, body, [class*="css"], .stApp {
 }
 
 .stApp {
-    background:
-        radial-gradient(900px 420px at 8% -5%, rgba(180, 240, 75, 0.28), transparent 60%),
-        radial-gradient(700px 360px at 92% 0%, rgba(15, 91, 46, 0.10), transparent 60%),
-        radial-gradient(500px 260px at 50% 100%, rgba(253, 230, 138, 0.18), transparent 65%),
-        linear-gradient(180deg, #F4F6F3 0%, #ECEFEA 45%, #E8EBE7 100%) !important;
+    background: #E6EAEF !important;
 }
 
 .block-container {
-    padding-top: 0.9rem !important;
-    padding-bottom: 1.6rem !important;
-    max-width: 1400px;
+    padding-top: 1.6rem !important;
+    padding-bottom: 2rem !important;
+    padding-left: 1.8rem !important;
+    padding-right: 1.8rem !important;
+    max-width: 1420px;
 }
 
 [data-testid="stColumn"], .ds-panel, .ds-ticker-strip, .ds-hero-dark {
@@ -88,7 +86,7 @@ html, body, [class*="css"], .stApp {
 }
 
 /* Vertical rhythm */
-[data-testid="stVerticalBlock"] { gap: 0.7rem; }
+[data-testid="stVerticalBlock"] { gap: 0.85rem; }
 .stMarkdown { margin-bottom: 0 !important; }
 .stRadio [role="radiogroup"] { gap: 0.35rem !important; flex-wrap: wrap; }
 .stRadio label[data-baseweb="radio"] {
@@ -102,132 +100,241 @@ html, body, [class*="css"], .stApp {
 .stRadio label[data-baseweb="radio"] p { font-size: 0.8rem; font-weight: 600; color: #475569; }
 div[data-testid="stRadio"] > label { font-size: 0.74rem !important; font-weight: 700 !important; color: #52606D !important; text-transform: uppercase; letter-spacing: 0.04em; }
 
-/* Hide Streamlit chrome */
-footer, #MainMenu, [data-testid="stAppDeployButton"], [data-testid="stToolbar"] { display: none !important; }
+/* Hide Streamlit footer/menu, keep sidebar collapse button (☰) for responsive mobile */
+footer, #MainMenu, [data-testid="stAppDeployButton"], [data-testid="stToolbar"], [data-testid="stDecoration"] { display: none !important; }
 header[data-testid="stHeader"] {
     background: transparent !important;
-    height: 0rem !important;
-    min-height: 0rem !important;
-    z-index: 0 !important;
+    height: 2.2rem !important;
+    min-height: 2.2rem !important;
 }
-[data-testid="stDecoration"] { display: none !important; }
-[data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] { display: none !important; }
 
-/* Sidebar disembunyikan (status dipindah ke halaman) */
-section[data-testid="stSidebar"] { display: none !important; }
-[data-testid="stSidebarCollapsedControl"] { display: none !important; }
-
-/* Top Bar */
-.ds-topbar {
-    background: rgba(255, 255, 255, 0.66);
-    border: 1px solid rgba(255,255,255,0.82);
-    border-radius: 14px;
-    padding: 0.75rem 1.15rem;
-    margin-bottom: 0.6rem;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.9);
-    backdrop-filter: blur(18px) saturate(125%);
-    -webkit-backdrop-filter: blur(18px) saturate(125%);
+/* Dark Left Sidebar (Harmonized Forest-Slate Palette) */
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0D2922 0%, #12382E 100%) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    min-width: 245px !important;
+    max-width: 260px !important;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+    padding-top: 1.25rem !important;
+    padding-left: 0.9rem !important;
+    padding-right: 0.9rem !important;
+}
+/* Hide default Streamlit multipage nav list so our custom styled nav is clean */
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] {
+    display: none !important;
+}
+.ds-sb-profile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0.6rem 0.5rem 1.1rem 0.5rem;
+    margin-bottom: 0.85rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.ds-sb-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #FFFFFF;
     display: flex;
     align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    margin-bottom: 0.7rem;
+    overflow: hidden;
+    padding: 8px;
+}
+.ds-sb-avatar img { width: 100%; height: 100%; object-fit: contain; }
+.ds-sb-name { font-size: 1rem; font-weight: 800; color: #FFFFFF !important; letter-spacing: 0.04em; }
+.ds-sb-sub { font-size: 0.74rem; color: #A7C4BA !important; margin-top: 0.15rem; }
+
+/* Sidebar Nav Links — force high-contrast light text on dark sidebar */
+section[data-testid="stSidebar"] [data-testid="stPageLink"] a {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    padding: 0.58rem 0.85rem !important;
+    color: #E2ECE8 !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+    justify-content: flex-start !important;
+    margin-bottom: 0.22rem !important;
+    transition: all 0.15s ease;
+}
+section[data-testid="stSidebar"] [data-testid="stPageLink"] a *,
+section[data-testid="stSidebar"] [data-testid="stPageLink"] a p,
+section[data-testid="stSidebar"] [data-testid="stPageLink"] a span {
+    color: #E2ECE8 !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+    margin: 0 !important;
+}
+section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover {
+    background: rgba(255, 255, 255, 0.10) !important;
+}
+section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover * {
+    color: #FFFFFF !important;
+}
+section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page"] {
+    background: rgba(180, 240, 75, 0.16) !important;
+    border-color: rgba(180, 240, 75, 0.45) !important;
+}
+section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page"] * {
+    color: #B4F04B !important;
+}
+
+/* Main Top Page Header Bar */
+.ds-main-hdr {
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    display: flex;
     justify-content: space-between;
-    gap: 1rem;
+    align-items: center;
     flex-wrap: wrap;
-    position: sticky;
-    top: 0;
-    z-index: 1002;
-}
-.ds-brand { display:flex; align-items:center; gap:0.85rem; }
-.ds-logo-mark {
-    height: 44px; width: auto; min-width: 44px;
-    background: transparent;
-    display:flex; align-items:center; justify-content:flex-start;
-    overflow: visible;
-    flex: 0 0 auto;
-}
-.ds-logo-mark img { height: 42px; width: auto; max-width: 260px; object-fit: contain; display:block; }
-.ds-logo-mark.logo-square img { width: 44px; height: 44px; }
-.ds-logo-mark span { color:#0F5B2E; font-weight:800; font-size:1rem; line-height:1; }
-.ds-brand-name { display:none; }
-.ds-topbar-title {
-    margin: 0;
-    font-size: clamp(1.05rem, 1.2vw + 0.55rem, 1.35rem);
-    font-weight: 700;
-    color: var(--stratum-text);
-    letter-spacing: -0.02em;
-}
-.ds-topbar-sub {
-    margin: 0.28rem 0 0 0;
-    font-size: 0.9rem;
-    color: #5F6B76;
-    font-weight: 500;
+    gap: 0.75rem;
+    padding: 0.95rem 1.2rem;
+    margin-bottom: 0.85rem;
 }
 .ds-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.42rem 0.9rem;
+    gap: 0.4rem;
+    padding: 0.34rem 0.85rem;
     border-radius: 999px;
-    font-size: 0.82rem;
+    font-size: 0.76rem;
     font-weight: 600;
     background: #F3FBEA;
-    color: #1F6A37;
-    border: 1px solid rgba(132, 204, 22, 0.35);
+    color: #12382E;
+    border: 1px solid rgba(132, 204, 22, 0.40);
     white-space: nowrap;
 }
-.ds-pill-dot { width: 8px; height: 8px; border-radius: 50%; background: #84CC16; box-shadow: 0 0 0 3px rgba(132,204,22,0.12); }
+.ds-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: #84CC16; box-shadow: 0 0 0 3px rgba(132,204,22,0.16); }
 
-/* Nav pills (st.page_link) */
-.nav-pills {
-    margin: 0 0 0.85rem 0;
-    padding: 0.35rem 0.1rem 0.4rem 0.1rem;
-    position: sticky;
-    top: 4.15rem;
-    z-index: 1001;
-    background: rgba(244, 246, 243, 0.42);
-    backdrop-filter: blur(14px) saturate(115%);
-    -webkit-backdrop-filter: blur(14px) saturate(115%);
-    border-radius: 12px;
+/* Dark Featured KPI Card (Matches Sidebar #0D2922) */
+.ds-kpi-featured {
+    background: linear-gradient(155deg, #0D2922 0%, #12382E 100%);
+    color: #FFFFFF;
+    border-radius: 16px;
+    padding: 1.05rem 1.2rem;
+    box-shadow: 0 10px 24px rgba(13, 41, 34, 0.20);
+    height: 100%;
 }
-.nav-pills [data-testid="stHorizontalBlock"] { gap: 0.75rem !important; align-items: stretch; }
-.nav-pills [data-testid="stPageLink"] a {
-    background: rgba(255,255,255,0.58) !important;
-    border: 1px solid rgba(255,255,255,0.75) !important;
-    border-radius: 10px !important;
-    padding: 0.55rem 0.85rem !important;
-    box-shadow: 0 2px 8px rgba(15,23,42,0.03) !important;
-    color: #5F6B76 !important;
-    font-weight: 600 !important;
-    font-size: 0.88rem !important;
-    text-align: center;
-    justify-content: center;
-    min-height: 42px;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+.ds-kpi-featured .k-lbl { font-size: 0.76rem; font-weight: 600; color: #C5D9D1; display: flex; justify-content: space-between; align-items: center; }
+.ds-kpi-featured .k-val { font-size: 1.65rem; font-weight: 800; color: #FFFFFF; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ds-kpi-featured .k-sub { font-size: 0.72rem; color: #B4F04B; margin-top: 0.35rem; font-weight: 600; }
+
+.ds-kpi-white {
+    background: #FFFFFF;
+    color: #111111;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 16px;
+    padding: 1.05rem 1.2rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
+    height: 100%;
 }
-.nav-pills [data-testid="stPageLink"] a p { color: inherit !important; font-weight: 600 !important; }
-.nav-pills [data-testid="stPageLink"] a:hover {
-    border-color: rgba(15,91,46,0.20) !important;
-    background: rgba(255,255,255,0.82) !important;
-    color: #1A1A1A !important;
-    transform: translateY(-1px);
+.ds-kpi-white .k-lbl { font-size: 0.76rem; font-weight: 600; color: #64748B; display: flex; justify-content: space-between; align-items: center; }
+.ds-kpi-white .k-val { font-size: 1.65rem; font-weight: 800; color: #111111; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ds-kpi-white .k-sub { font-size: 0.72rem; color: #64748B; margin-top: 0.35rem; }
+.ds-kpi-icon { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 800; }
+
+/* Native Streamlit container(border=True) in Streamlit 1.68+ styled as crisp white web card */
+[data-testid="stVerticalBlockBorderWrapper"],
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(15, 23, 42, 0.07) !important;
+    border-radius: 18px !important;
+    padding: 1.05rem 1.25rem !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045) !important;
+    margin-top: 0.85rem !important;
+    margin-bottom: 0.85rem !important;
 }
-.nav-pills [data-testid="stPageLink"] a[aria-current="page"] {
-    background: linear-gradient(180deg, #C7EE63 0%, #B6E44F 100%) !important;
-    border-color: #A6D447 !important;
-    color: #1A1A1A !important;
-    box-shadow: 0 8px 18px rgba(132,204,22,0.18) !important;
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-testid="stHorizontalBlock"] {
+    align-items: center !important;
+}
+/* Avoid double card padding when a column sits inside a container */
+[data-testid="stColumn"] > div[data-testid="stVerticalBlock"] {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
 }
 
-/* Panels / cards */
+/* Page Title Banner below Navbar (Level 1 Hierarchy) */
+.ds-page-hdr {
+    padding: 0.35rem 0.2rem 0.75rem 0.2rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(15, 91, 46, 0.09);
+}
+.ds-topbar-title {
+    margin: 0;
+    font-size: clamp(1.25rem, 1.5vw + 0.65rem, 1.7rem);
+    font-weight: 800;
+    color: var(--stratum-text);
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+.ds-topbar-sub {
+    margin: 0.3rem 0 0 0;
+    font-size: 0.9rem;
+    color: #52606D;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+/* Panels / cards (Level 2 & 3 Hierarchy) */
 .ds-panel {
-    background: rgba(255,255,255,0.68);
-    border: 1px solid rgba(255,255,255,0.78);
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.07);
     border-radius: 18px;
-    padding: 0.95rem 1rem;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
-    margin-bottom: 0.8rem;
+    padding: 1rem 1.15rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045), 0 1px 3px rgba(15, 23, 42, 0.03);
+    margin-bottom: 0.85rem;
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.ds-panel:hover {
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.ds-section-hdr {
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.85rem 0 0.65rem 0;
+    padding: 0.9rem 1.15rem;
+}
+.ds-section-eyebrow {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #4D7C2F;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.12rem;
+}
+.ds-section-title {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #111111;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+.ds-section-sub {
+    font-size: 0.78rem;
+    color: #64748B;
+    margin-top: 0.12rem;
+    line-height: 1.4;
 }
 .ds-panel-hdr {
     font-size: 0.74rem;
@@ -318,26 +425,90 @@ section[data-testid="stSidebar"] { display: none !important; }
 .ds-hero-stat-label { font-size:0.68rem; color:#D9F99D; }
 .ds-hero-stat-val { font-size:0.94rem; font-weight:700; color:#F7FEE7; font-variant-numeric: tabular-nums; }
 
-/* Native Streamlit components */
+/* Native Streamlit components (Card Hierarchy) */
 [data-testid="stMetric"] {
-    background: rgba(255,255,255,0.58);
-    border: 1px solid rgba(255,255,255,0.72);
-    border-radius: 20px;
-    padding: 0.85rem 1rem;
-    box-shadow: var(--shadow-card);
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 18px;
+    padding: 0.95rem 1.1rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045), 0 1px 3px rgba(15, 23, 42, 0.03);
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
 }
-[data-testid="stDataFrame"], .stPlotlyChart {
-    background: rgba(255,255,255,0.58);
-    border: 1px solid rgba(255,255,255,0.72);
-    border-radius: 20px;
-    padding: 0.45rem;
-    box-shadow: var(--shadow-card);
+[data-testid="stMetricLabel"] p {
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #52606D !important;
+}
+[data-testid="stMetricValue"] {
+    font-size: 1.45rem !important;
+    font-weight: 800 !important;
+    color: #163A2A !important;
+    font-variant-numeric: tabular-nums;
+}
+[data-testid="stDataFrame"] {
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 18px;
+    padding: 0.6rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
     max-width: 100%;
+    overflow: visible !important;
+}
+/* Clean HTML paginated table — zero internal vertical scroll */
+.ds-tbl-wrap {
+    width: 100%;
     overflow-x: auto;
-    backdrop-filter: blur(14px) saturate(115%);
-    -webkit-backdrop-filter: blur(14px) saturate(115%);
+}
+.ds-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+}
+.ds-tbl thead th {
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #52606D;
+    padding: 0.65rem 0.8rem;
+    border-bottom: 2px solid rgba(15, 23, 42, 0.08);
+    background: #F8FAFC;
+    white-space: nowrap;
+}
+.ds-tbl tbody td {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    color: #111111;
+    white-space: nowrap;
+}
+.ds-tbl tbody tr:hover {
+    background: #F3FBEA;
+}
+.stPlotlyChart {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 18px;
+    padding: 0.75rem 0.9rem 0.95rem 0.9rem;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+}
+.stPlotlyChart > div,
+.stPlotlyChart .js-plotly-plot,
+.stPlotlyChart .plot-container,
+.stPlotlyChart .svg-container {
+    overflow: visible !important;
+    max-width: 100% !important;
+}
+.stPlotlyChart svg.main-svg {
+    max-width: 100% !important;
 }
 .stSelectbox > div > div, .stMultiSelect > div > div {
     border-radius: 12px !important;
@@ -365,9 +536,16 @@ section[data-testid="stSidebar"] { display: none !important; }
     -webkit-backdrop-filter: blur(12px);
 }
 
-@media (max-width: 900px) {
-    .ds-topbar { padding: 0.8rem 0.9rem; }
+@media (max-width: 960px) {
+    .ds-web-nav-wrap { position: static; padding: 0.65rem 0.8rem; }
+    .ds-web-nav-wrap [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
+    .ds-nav-right [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; justify-content: flex-start !important; }
+    .ds-nav-right [data-testid="stColumn"] { flex: 1 1 auto !important; min-width: fit-content !important; }
+    .ds-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .block-container { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
+}
+@media (max-width: 540px) {
+    .ds-kpi-row { grid-template-columns: 1fr; }
 }
 </style>
 """
@@ -419,65 +597,131 @@ def _nav_pages() -> list[list[tuple[str, str]]]:
 
 
 def render_nav() -> None:
-    """Horizontal top navigation (pill) using st.page_link."""
-    st.markdown('<div class="nav-pills">', unsafe_allow_html=True)
-    cols = st.columns(5)
+    """Render vertical navigation inside the dark left sidebar."""
     candidates = _nav_pages()
-    # pick first candidate set where the first link works
     pages = candidates[0]
-    for cand in candidates:
+    icons = ["🏠", "📈", "📊", "⚠️", "🌏"]
+    for (path, label), icon in zip(pages, icons):
         try:
-            # dry-run check by resolving against current main script dir is not exposed;
-            # so attempt render with fallback per-link.
-            pages = cand
-            break
+            st.page_link(path, label=f"{icon}  {label}", use_container_width=True)
         except Exception:
-            continue
-    for col, (path, label) in zip(cols, pages):
-        with col:
+            alt = path.replace("pages/", "") if path.startswith("pages/") else f"pages/{path}" if path.endswith(".py") and "/" not in path and path != "Home.py" else path
+            if alt == path and path == "Home.py":
+                alt = "../Home.py"
+            elif alt == path and path == "../Home.py":
+                alt = "Home.py"
             try:
-                st.page_link(path, label=label)
+                st.page_link(alt, label=f"{icon}  {label}", use_container_width=True)
             except Exception:
-                # fallback: try alternate form
-                alt = path.replace("pages/", "") if path.startswith("pages/") else f"pages/{path}" if path.endswith('.py') and '/' not in path and path != 'Home.py' else path
-                if alt == path and path == "Home.py":
-                    alt = "../Home.py"
-                elif alt == path and path == "../Home.py":
-                    alt = "Home.py"
-                try:
-                    st.page_link(alt, label=label)
-                except Exception:
-                    st.markdown(f"<div style='padding:0.72rem 1rem;border:1px solid rgba(17,17,17,0.12);border-radius:12px;background:rgba(255,255,255,0.58);color:#6B7280;font-weight:600;text-align:center'>{html.escape(label)}</div>", unsafe_allow_html=True)
-    st.markdown('</div>', unsafe_allow_html=True)
+                pass
 
 
 def apply_theme(title: str, subtitle: str, badge_text: str | None = None) -> None:
-    """Inject Stratum design system CSS, topbar, and horizontal nav."""
+    """Inject Stratum mockup-style CSS: dark left sidebar + clean light canvas + cards."""
     st.markdown(_CUSTOM_CSS, unsafe_allow_html=True)
+
+    logo_src = _logo_data_uri()
+    avatar_inner = (
+        f'<img src="{logo_src}" alt="Stratum" />'
+        if logo_src
+        else '<span style="font-weight:800;color:#0E2A38;font-size:1.3rem;">S</span>'
+    )
+
+    with st.sidebar:
+        st.markdown(
+            f"""
+            <div class="ds-sb-profile">
+                <div class="ds-sb-avatar">{avatar_inner}</div>
+                <div class="ds-sb-name">STRATUM</div>
+                <div class="ds-sb-sub">Commodity & Risk Monitor</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        render_nav()
 
     badge_html = (
         f'<span class="ds-pill"><span class="ds-pill-dot"></span>{html.escape(badge_text)}</span>'
         if badge_text
         else ""
     )
-    logo_src = _logo_data_uri()
-    wide_exists = (ROOT_DIR / "Stratum Data Layers Logo.png").exists()
-    mark_class = "ds-logo-mark" + ("" if wide_exists else " logo-square")
-    logo_inner = (
-        f'<img src="{logo_src}" alt="Stratum logo" />' if logo_src else '<span style="font-weight:800;color:#0F5B2E;font-size:1.2rem;">STRATUM</span>'
-    )
     st.markdown(
         f"""
-        <div class="ds-topbar">
-            <div class="ds-brand">
-                <div class="{mark_class}">{logo_inner}</div>
+        <div class="ds-main-hdr">
+            <div>
+                <h1 class="ds-topbar-title">{html.escape(title)}</h1>
+                <p class="ds-topbar-sub">{html.escape(subtitle)}</p>
             </div>
             {badge_html}
         </div>
         """,
         unsafe_allow_html=True,
     )
-    render_nav()
+
+
+def render_paginated_table(
+    df,
+    key_prefix: str,
+    page_size: int = 10,
+    caption: str | None = None,
+) -> None:
+    """Render a DataFrame as a crisp HTML table inside a paginated card (zero internal vertical scroll)."""
+    import math
+    import pandas as pd
+
+    if df is None or df.empty:
+        return
+
+    total_rows = len(df)
+    total_pages = max(1, math.ceil(total_rows / page_size))
+    state_key = f"pg_{key_prefix}"
+    if state_key not in st.session_state:
+        st.session_state[state_key] = 1
+    cur_page = max(1, min(int(st.session_state[state_key]), total_pages))
+    st.session_state[state_key] = cur_page
+
+    start = (cur_page - 1) * page_size
+    end = min(start + page_size, total_rows)
+    page_df = df.iloc[start:end].copy()
+
+    def _fmt_cell(v):
+        if pd.isna(v):
+            return "—"
+        if isinstance(v, pd.Timestamp):
+            return str(v.date())
+        if isinstance(v, float):
+            return f"{v:,.4f}".rstrip("0").rstrip(".") if abs(v) < 10 else f"{v:,.2f}"
+        return html.escape(str(v))
+
+    ths = "".join(f"<th>{html.escape(str(c))}</th>" for c in page_df.columns)
+    rows_html = []
+    for _, row in page_df.iterrows():
+        tds = "".join(f"<td>{_fmt_cell(row[c])}</td>" for c in page_df.columns)
+        rows_html.append(f"<tr>{tds}</tr>")
+    tbl_html = (
+        f'<div class="ds-tbl-wrap"><table class="ds-tbl">'
+        f'<thead><tr>{ths}</tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody>'
+        f'</table></div>'
+    )
+
+    with st.container(border=True):
+        st.markdown(tbl_html, unsafe_allow_html=True)
+        if total_pages > 1:
+            c_info, c_prev, c_num, c_next = st.columns([3.0, 0.9, 1.2, 0.9], vertical_alignment="center")
+            c_info.caption(f"Menampilkan baris {start + 1}–{end} dari {total_rows:,} data")
+            if c_prev.button("← Prev", key=f"{state_key}_prev", disabled=(cur_page <= 1), use_container_width=True):
+                st.session_state[state_key] = cur_page - 1
+                st.rerun()
+            c_num.markdown(
+                f"<div style='text-align:center;font-size:0.8rem;font-weight:700;color:#12382E;'>Hal {cur_page} / {total_pages}</div>",
+                unsafe_allow_html=True,
+            )
+            if c_next.button("Next →", key=f"{state_key}_next", disabled=(cur_page >= total_pages), use_container_width=True):
+                st.session_state[state_key] = cur_page + 1
+                st.rerun()
+        elif caption:
+            st.caption(caption)
 
 
 def render_sidebar_status(status_title: str, status_detail: str) -> None:
@@ -485,42 +729,49 @@ def render_sidebar_status(status_title: str, status_detail: str) -> None:
     return
 
 def style_plotly(fig, height: int | None = None):
-    """Apply clean, warm/glass-friendly styling harmonized with Stratum tokens."""
+    """Apply clean, card-safe styling harmonized with Stratum tokens (zero title/legend overlap)."""
     layout_kwargs = dict(
         autosize=True,
         font=dict(family="Plus Jakarta Sans, sans-serif", color="#243B2F", size=12),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(255,255,255,0.0)",
-        margin=dict(l=16, r=16, t=44, b=18),
-        title_font=dict(size=14, color=TOKENS["primary_dark"], family="Plus Jakarta Sans, sans-serif"),
+        margin=dict(l=20, r=20, t=58, b=72),
+        title=dict(
+            x=0.01,
+            xanchor="left",
+            y=0.96,
+            yanchor="top",
+            font=dict(size=14, color=TOKENS["primary_dark"], family="Plus Jakarta Sans, sans-serif"),
+        ),
         legend=dict(
             orientation="h",
-            yanchor="bottom",
-            y=1.02,
+            yanchor="top",
+            y=-0.18,
             xanchor="left",
             x=0,
             bgcolor="rgba(255,255,255,0)",
             font=dict(size=11, color="#52606D"),
         ),
         hovermode="x unified",
-        hoverlabel=dict(bgcolor="#163A2A", font_color="#F8FAF7", font_size=12, bordercolor="#163A2A"),
+        hoverlabel=dict(bgcolor="#0D2922", font_color="#F8FAF7", font_size=12, bordercolor="#0D2922"),
     )
     if height is not None:
-        layout_kwargs["height"] = height
+        layout_kwargs["height"] = max(height, 380) + 28
     fig.update_layout(**layout_kwargs)
     fig.update_xaxes(
+        automargin=True,
         showgrid=False,
         linecolor="rgba(17,17,17,0.10)",
         tickfont=dict(color="#64748B"),
         title_font=dict(color="#64748B"),
     )
     fig.update_yaxes(
+        automargin=True,
         showgrid=True,
         gridcolor="rgba(15, 91, 46, 0.08)",
         zeroline=False,
         tickfont=dict(color="#64748B"),
         title_font=dict(color="#64748B"),
     )
-    # soften lines for a cleaner look
     fig.update_traces(line=dict(width=2.4), selector=dict(mode="lines"))
     return fig

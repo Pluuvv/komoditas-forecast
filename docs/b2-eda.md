@@ -1,6 +1,6 @@
 # B2 EDA (Hasil Run Nyata)
 
-Sumber: `data/cache/commodity_prices_monthly.csv` (hasil B1).
+Sumber: `data/cache/commodity_prices_monthly.csv` (hasil B1).  
 Aturan keputusan (ditetapkan sebelum melihat hasil akhir): **Fs < 0.30 => ARIMA, Fs >= 0.30 => SARIMA**.
 
 | Seri | n | Rentang | ADF p (level) | ADF p (diff) | KPSS p (level) | Fs (12) | ACF lag12 (diff) | ARCH-LM p | Ljung-Box p(12) | Keputusan |
@@ -13,7 +13,7 @@ Aturan keputusan (ditetapkan sebelum melihat hasil akhir): **Fs < 0.30 => ARIMA,
 | Gandum (PWHEAMTUSDM) | 322 | 2000-01-01 s.d. 2026-10-01 | 0.0366 | 0.0000 | 0.0179 | 0.0287 | -0.0548 | 0.8439 | 0.0294 | ARIMA |
 
 ## Kesimpulan
-- Semua seri memiliki Fs >= 0.30, sehingga keputusan default adalah **SARIMA** (sesuai aturan pra-EDA).
-- ADF/KPSS level menunjukkan sebagian seri non-stasioner di level; differencing membuat lebih stasioner (lihat ADF diff).
-- ARCH-LM/Ljung-Box memberi indikasi volatility clustering/autokorelasi pada sebagian seri (justifikasi uji risiko/regime).
+- **Semua 6 seri memiliki kekuatan musiman `Fs < 0.30`** (berkisar `0.0211` pada Batu bara hingga `0.1852` pada Kedelai), sehingga sesuai aturan pra-EDA seluruh seri menggunakan **ARIMA** (bukan SARIMA) dan dinamai **ARIMA** di seluruh evaluasi dan dashboard.
+- ADF/KPSS pada level menunjukkan seluruh seri non-stasioner pada level (`KPSS p <= 0.01` untuk mayoritas seri, `ADF p > 0.05` untuk 5 dari 6 seri); setelah first-differencing seluruh seri menjadi stasioner (`ADF p <= 0.0001`).
+- ARCH-LM (`p < 0.05` pada Batu bara, Brent, Sawit, Kedelai) dan Ljung-Box (`p < 0.05` pada semua 6 seri) mengonfirmasi adanya *volatility clustering* dan autokorelasi, yang menjadi dasar pemodelan regime volatilitas pada B2.
 - Catatan: ini bukti EDA dari run nyata pada data B1; bukan klaim keunggulan model.

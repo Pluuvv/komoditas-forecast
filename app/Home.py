@@ -14,7 +14,7 @@ from app._loader import get_monthly_table, get_forecast_log
 from app._theme import CHART_PALETTE, apply_theme, style_plotly
 from src.monthly_analytics import pct_change_n, latest_regime
 
-st.set_page_config(page_title="Stratum - Executive Overview", page_icon="S", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Stratum - Executive Overview", page_icon="S", layout="wide", initial_sidebar_state="auto")
 
 # Muat freshness dulu (kecil) agar CSS/theme tampil cepat, lalu data utama.
 fresh = get_monthly_table("data_freshness")
@@ -32,7 +32,11 @@ prices = get_monthly_table("commodity_prices_monthly")
 fx = get_monthly_table("fx_usdidr_monthly")
 fc_log = get_forecast_log("live")
 metrics = get_monthly_table("metrics_monthly")
+if not metrics.empty and "run_date" in metrics.columns:
+    metrics = metrics[metrics["run_date"] == metrics["run_date"].max()].copy()
 regime_m = get_monthly_table("regime_metrics")
+if not regime_m.empty and "run_date" in regime_m.columns:
+    regime_m = regime_m[regime_m["run_date"] == regime_m["run_date"].max()].copy()
 # ASEAN detail dimuat di halaman ASEAN agar Home tetap ringan
 
 if prices.empty:
@@ -56,43 +60,59 @@ if not fx.empty:
     if not fx_sorted.empty:
         latest_fx = f"{float(fx_sorted.iloc[-1]['fx_mean']):,.0f}"
 n_live = fc_log["series_id"].nunique() if not fc_log.empty and "series_id" in fc_log.columns else 0
-st.markdown(
+n_met_rows = len(metrics) if not metrics.empty else 0
+
+# Row 1: 4 Mockup-style KPI Cards (1st card featured dark, 3 cards clean white)
+k1, k2, k3, k4 = st.columns(4, gap="medium")
+k1.markdown(
     f"""
-<div class="ds-hero-warm">
-  <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap;">
-    <div style="max-width:760px;">
-      <div style="font-size:0.74rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4D7C2F;margin-bottom:0.35rem;">Stratum Commodity Monitor</div>
-      <h2>Ringkasan pasar komoditas yang lebih jelas, hangat, dan siap dipantau.</h2>
-      <p>Pantau 6 komoditas strategis, perubahan harga bulanan, proyeksi 1–6 bulan, serta konteks risiko/regime. Semua angka ditampilkan dari data pipeline (tanpa klaim berlebih).</p>
+    <div class="ds-kpi-featured">
+        <div class="k-lbl"><span>Komoditas Aktif</span><span class="ds-kpi-icon" style="background:rgba(255,255,255,0.16);color:#FFFFFF;">$</span></div>
+        <div class="k-val">{n_series} Seri</div>
+        <div class="k-sub">Update: {html.escape(str(latest_dt))}</div>
     </div>
-    <div style="min-width:220px;">
-      <div class="ds-kpi" style="background:rgba(255,255,255,0.50);">
-        <div class="ds-kpi-label">Observasi Terakhir</div>
-        <div class="ds-kpi-value" style="font-size:1rem;">{html.escape(str(latest_dt))}</div>
-        <div class="ds-kpi-note">Data terakhir yang tersedia</div>
-      </div>
+    """,
+    unsafe_allow_html=True,
+)
+k2.markdown(
+    f"""
+    <div class="ds-kpi-white">
+        <div class="k-lbl"><span>Forecast Live</span><span class="ds-kpi-icon" style="background:#F3FBEA;color:#0F5B2E;">↗</span></div>
+        <div class="k-val">{len(fc_log) if not fc_log.empty else 0}</div>
+        <div class="k-sub">{n_live} seri punya proyeksi 1–6M</div>
     </div>
-  </div>
-  <div class="ds-kpi-row">
-    <div class="ds-kpi"><div class="ds-kpi-label">Komoditas Dipantau</div><div class="ds-kpi-value">{n_series}</div><div class="ds-kpi-note">Seri bulanan aktif</div></div>
-    <div class="ds-kpi"><div class="ds-kpi-label">Forecast Live</div><div class="ds-kpi-value">{n_live}</div><div class="ds-kpi-note">Seri punya proyeksi</div></div>
-    <div class="ds-kpi"><div class="ds-kpi-label">Kurs USD/IDR</div><div class="ds-kpi-value">{html.escape(latest_fx)}</div><div class="ds-kpi-note">Konteks tampilan (bukan prediktor)</div></div>
-    <div class="ds-kpi"><div class="ds-kpi-label">Penyimpanan</div><div class="ds-kpi-value" style="font-size:0.98rem;">CSV + Neon</div><div class="ds-kpi-note">Cache CSV lokal; Neon dipakai bila koneksi aktif</div></div>
-  </div>
-</div>
-""",
+    """,
+    unsafe_allow_html=True,
+)
+k3.markdown(
+    f"""
+    <div class="ds-kpi-white">
+        <div class="k-lbl"><span>Evaluasi B2</span><span class="ds-kpi-icon" style="background:#EEF2F6;color:#0D2922;">✓</span></div>
+        <div class="k-val">{n_met_rows}</div>
+        <div class="k-sub">Metrik rolling-origin (6 seri)</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+k4.markdown(
+    f"""
+    <div class="ds-kpi-white">
+        <div class="k-lbl"><span>Kurs USD/IDR</span><span class="ds-kpi-icon" style="background:#F3FBEA;color:#4D7C2F;">★</span></div>
+        <div class="k-val">{html.escape(latest_fx)}</div>
+        <div class="k-sub">Konteks tampilan (bukan prediktor)</div>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
 
-st.markdown('<div class="ds-panel" style="padding:0.9rem 1rem; margin-bottom:0.25rem;">', unsafe_allow_html=True)
-hdr, ctrl1, ctrl2 = st.columns([1.5, 0.8, 1.4], vertical_alignment="bottom")
-with hdr:
-    st.markdown('<div style="padding:0.05rem 0;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.12rem;">Market Snapshot</div><div style="font-size:1.05rem;font-weight:800;color:#183B2A;line-height:1.2;">Harga Terakhir & Perubahan</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.18rem;line-height:1.45;">Perubahan 1 bulan / 3 bulan dan status regime volatilitas per komoditas.</div></div>', unsafe_allow_html=True)
-with ctrl1:
-    currency = st.radio("Mata uang", ["USD", "IDR"], horizontal=True)
-with ctrl2:
-    tf = st.radio("Rentang indeks", ["1Y", "3Y", "5Y", "10Y", "ALL"], index=2, horizontal=True)
-st.markdown('</div>', unsafe_allow_html=True)
+with st.container(border=True):
+    hdr, ctrl1, ctrl2 = st.columns([1.6, 0.85, 1.35], vertical_alignment="center")
+    with hdr:
+        st.markdown('<div style="display:flex;flex-direction:column;justify-content:center;padding:0.1rem 0;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.15rem;">Market Snapshot</div><div style="font-size:1.08rem;font-weight:800;color:#12382E;line-height:1.2;">Harga Terakhir & Perubahan</div><div style="font-size:0.78rem;color:#64748B;margin-top:0.2rem;line-height:1.4;">Perubahan 1 bulan / 3 bulan dan status regime volatilitas per komoditas.</div></div>', unsafe_allow_html=True)
+    with ctrl1:
+        currency = st.radio("Mata uang", ["USD", "IDR"], horizontal=True)
+    with ctrl2:
+        tf = st.radio("Rentang indeks", ["1Y", "3Y", "5Y", "10Y", "ALL"], index=2, horizontal=True)
 
 df = prices.copy()
 fx_note = None
@@ -271,7 +291,7 @@ for i, name in enumerate(commodities):
             unsafe_allow_html=True,
         )
 
-st.markdown('<div style="margin:0.15rem 0 0.35rem 0;padding:0 0.1rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Trend Index</div><div style="font-size:1rem;font-weight:800;color:#183B2A;line-height:1.2;">Indeks Harga (Base = 100)</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.12rem;">Bandingkan pergerakan relatif antar komoditas pada rentang waktu yang sama.</div></div>', unsafe_allow_html=True)
+st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Trend Index</div><div class="ds-section-title">Indeks Harga (Base = 100)</div><div class="ds-section-sub">Bandingkan pergerakan relatif antar komoditas pada rentang waktu yang sama.</div></div></div>', unsafe_allow_html=True)
 tf_offsets = {"1Y": pd.DateOffset(years=1), "3Y": pd.DateOffset(years=3), "5Y": pd.DateOffset(years=5), "10Y": pd.DateOffset(years=10)}
 max_dt = df["obs_date"].max()
 cutoff = df["obs_date"].min() if tf == "ALL" else max(df["obs_date"].min(), max_dt - tf_offsets[tf])
@@ -291,13 +311,17 @@ else:
     style_plotly(fig, height=390)
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.55rem;"><div style="font-size:0.72rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.15rem;">Modules</div><div style="font-size:1.0rem;font-weight:700;color:#183B2A;">Ringkasan Modul</div><div style="font-size:0.78rem;color:#64748B;margin-top:0.15rem;">Masuk ke detail forecast, akurasi model, risiko/regime, dan konteks ASEAN.</div></div>', unsafe_allow_html=True)
+st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Modules</div><div class="ds-section-title">Ringkasan Modul</div><div class="ds-section-sub">Masuk ke detail forecast, akurasi model, risiko/regime, dan konteks ASEAN.</div></div></div>', unsafe_allow_html=True)
 c1,c2,c3,c4 = st.columns(4)
 n_fc = len(fc_log) if not fc_log.empty else 0
 n_live_series = fc_log["series_id"].nunique() if not fc_log.empty and "series_id" in fc_log.columns else 0
+n_met = len(metrics) if not metrics.empty else 0
+n_met_series = metrics["series_id"].nunique() if not metrics.empty and "series_id" in metrics.columns else 0
+acc_main = f"{n_met} metrik" if n_met > 0 else "Belum tersedia"
+acc_sub = f"{n_met_series} seri dievaluasi (rolling-origin)" if n_met > 0 else "Backtest/evaluasi bulanan belum dihitung di workspace ini"
 cards = [
     ("Forecast", "Proyeksi 1-6 bulan (live)", f"{n_fc} baris", f"{n_live_series} seri punya forecast live", "pages/1_Forecast.py", "Buka Forecast \u2192"),
-    ("Akurasi Model", "MAE ratio vs Naive (B2)", "Belum tersedia", "Backtest/evaluasi bulanan belum dihitung di workspace ini", "pages/2_Model_Comparison.py", "Buka Akurasi \u2192"),
+    ("Akurasi Model", "MAE ratio vs Naive (B2)", acc_main, acc_sub, "pages/2_Model_Comparison.py", "Buka Akurasi \u2192"),
     ("Risiko & Regime", "Volatilitas & drawdown", "Tersedia", "Dihitung dari harga bulanan (transparan)", "pages/3_Direction_Classifier.py", "Buka Risiko \u2192"),
     ("ASEAN & Komoditas", "Perdagangan ASEAN", "2008-2023", "Sumber: aseanstats.csv (10 negara, dimuat di halaman ASEAN)", "pages/4_ASEANstats.py", "Buka ASEAN \u2192"),
 ]

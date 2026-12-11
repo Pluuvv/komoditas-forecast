@@ -7,9 +7,9 @@ import streamlit as st
 
 from src.config import COMMODITIES_MONTHLY
 from app._loader import get_monthly_table, get_forecast_log
-from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_sidebar_status, style_plotly
+from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_sidebar_status, style_plotly
 
-st.set_page_config(page_title="Stratum - Forecast", page_icon="S", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Stratum - Forecast", page_icon="S", layout="wide", initial_sidebar_state="auto")
 apply_theme(
     title="Forecast Komoditas (1-6 Bulan)",
     subtitle="Proyeksi bulanan dari tabel forecast_log (tanpa melatih model). Interval ditampilkan sesuai metode yang tersimpan.",
@@ -26,43 +26,48 @@ if prices.empty:
 
 render_sidebar_status("Forecast Live", f"{fc['series_id'].nunique() if not fc.empty else 0} seri | {fc['model'].nunique() if not fc.empty else 0} model")
 
-# selectors
-name = st.selectbox("Pilih komoditas", list(COMMODITIES_MONTHLY.keys()))
-meta = COMMODITIES_MONTHLY[name]
-sid = meta["series_id"]
-models = sorted(fc[fc["series_id"] == sid]["model"].unique().tolist()) if not fc.empty else []
-if not models:
-    st.info("Belum ada forecast live untuk seri ini. Pipeline B1 saat ini menghasilkan forecast Naive; jalankan pipeline jika belum ada.")
-    st.stop()
+with st.container(border=True):
+    st.markdown('<div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.15rem;">Controls</div><div style="font-size:1.05rem;font-weight:800;color:#12382E;margin-bottom:0.5rem;">Pilih Komoditas, Model & Horizon</div>', unsafe_allow_html=True)
+    c_sel1, c_sel2, c_sel3 = st.columns([1.4, 1.4, 1.2], vertical_alignment="bottom")
+    with c_sel1:
+        name = st.selectbox("Pilih komoditas", list(COMMODITIES_MONTHLY.keys()))
+    meta = COMMODITIES_MONTHLY[name]
+    sid = meta["series_id"]
+    models = sorted(fc[fc["series_id"] == sid]["model"].unique().tolist()) if not fc.empty else []
+    if not models:
+        st.info("Belum ada forecast live untuk seri ini. Pipeline B1 saat ini menghasilkan forecast Naive; jalankan pipeline jika belum ada.")
+        st.stop()
 
-horizon = st.slider("Horizon (bulan)", 1, 6, 6)
+    with c_sel3:
+        horizon = st.slider("Horizon (bulan)", 1, 6, 6)
 
-# Default model rule (B3): best MAE ratio from CV for series+horizon; if none, default Naive and be honest.
-metrics = get_monthly_table("metrics_monthly")
-default_model = "Naive" if "Naive" in models else models[0]
-reason = "Default Naive (baseline) karena metrik CV bulanan belum tersedia untuk pemilihan otomatis."
-if not metrics.empty:
-    mm = metrics[(metrics['series_id'] == sid) & (metrics['horizon'] == horizon)]
-    if not mm.empty and 'mae_ratio_mean' in mm.columns:
-        best = mm.sort_values('mae_ratio_mean').iloc[0]
-        best_model = str(best['model'])
-        if best_model in models:
-            if float(best['mae_ratio_mean']) < 1.0:
-                default_model = best_model
-                reason = f"Default {best_model}: rasio MAE/Naive terendah pada horizon {horizon}M (mean={float(best['mae_ratio_mean']):.3f})."
-            else:
-                default_model = 'Naive' if 'Naive' in models else best_model
-                reason = f"Tidak ada model yang lebih baik dari Naive pada horizon {horizon}M (rasio terbaik {best_model}={float(best['mae_ratio_mean']):.3f} >= 1). Default Naive."
-model = st.selectbox("Pilih model", models, index=models.index(default_model), key=f"model_{sid}_{horizon}")
-st.caption(reason)
+    # Default model rule (B3): best MAE ratio from CV for series+horizon; if none, default Naive and be honest.
+    metrics = get_monthly_table("metrics_monthly")
+    default_model = "Naive" if "Naive" in models else models[0]
+    reason = "Default Naive (baseline) karena metrik CV bulanan belum tersedia untuk pemilihan otomatis."
+    if metrics is not None and not metrics.empty:
+        mm = metrics[(metrics['series_id'] == sid) & (metrics['horizon'] == horizon)]
+        if not mm.empty and 'mae_ratio_mean' in mm.columns:
+            best = mm.sort_values('mae_ratio_mean').iloc[0]
+            best_model = str(best['model'])
+            if best_model in models:
+                if float(best['mae_ratio_mean']) < 1.0:
+                    default_model = best_model
+                    reason = f"Default {best_model}: rasio MAE/Naive terendah pada horizon {horizon}M (mean={float(best['mae_ratio_mean']):.3f})."
+                else:
+                    default_model = 'Naive' if 'Naive' in models else best_model
+                    reason = f"Tidak ada model yang lebih baik dari Naive pada horizon {horizon}M (rasio terbaik {best_model}={float(best['mae_ratio_mean']):.3f} >= 1). Default Naive."
+    with c_sel2:
+        model = st.selectbox("Pilih model", models, index=models.index(default_model), key=f"model_{sid}_{horizon}")
+    st.caption(reason)
 
-# data freshness
-if not fresh.empty:
-    fr = fresh[fresh["series_id"] == sid]
-    if not fr.empty:
-        last_obs = pd.to_datetime(fr["last_obs_date"].iloc[0]).date()
-        age = int(fr["age_days"].iloc[0])
-        st.caption(f"Data terakhir seri: {last_obs} (umur {age} hari).")
+    # data freshness
+    if not fresh.empty:
+        fr = fresh[fresh["series_id"] == sid]
+        if not fr.empty:
+            last_obs = pd.to_datetime(fr["last_obs_date"].iloc[0]).date()
+            age = int(fr["age_days"].iloc[0])
+            st.caption(f"Data terakhir seri: {last_obs} (umur {age} hari).")
 
 hist = prices[prices["series_id"] == sid][["obs_date","value"]].copy()
 hist["obs_date"] = pd.to_datetime(hist["obs_date"])
@@ -119,7 +124,7 @@ fig.update_layout(title=f"{name} ({meta['unit']}) ? Histori & Forecast", xaxis_t
 style_plotly(fig, height=460)
 st.plotly_chart(fig, use_container_width=True)
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Detail</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Tabel Forecast</div></div>', unsafe_allow_html=True)
+st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Detail</div><div class="ds-section-title">Tabel Forecast</div></div></div>', unsafe_allow_html=True)
 show = sub[["model","horizon","target_date","yhat","lower","upper","data_vintage","interval_method","interval_level"]].copy()
-st.dataframe(show, use_container_width=True, hide_index=True)
+render_paginated_table(show, key_prefix=f"fc_{sid}_{model}", page_size=6)
 st.caption("Catatan: Forecast dibaca dari `forecast_log` (kind=live). Backtest tidak ditampilkan di halaman ini. Tanggal target = data_vintage + horizon bulan (tanggal 1).")

@@ -7,9 +7,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app._loader import get_asean_trade, get_monthly_table
-from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_sidebar_status, style_plotly
+from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_sidebar_status, style_plotly
 
-st.set_page_config(page_title="Stratum - ASEAN & Komoditas", page_icon="S", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Stratum - ASEAN & Komoditas", page_icon="S", layout="wide", initial_sidebar_state="auto")
 apply_theme(
     title="ASEAN & Komoditas",
     subtitle="Eksplorasi perdagangan ASEAN (2008-2023). Dekomposisi harga vs volume hanya untuk Fuels.",
@@ -25,19 +25,18 @@ if df.empty:
     st.stop()
 
 render_sidebar_status("ASEAN Aktif", f"{len(df):,} baris | 4 kategori produk")
-if not fresh.empty:
-    st.caption("Umur data komoditas (B1): " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
-
-# Controls
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Filters</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Filter Data Perdagangan</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.15rem;">Pilih negara, kategori, rentang tahun, dan opsi intra-ASEAN.</div></div>', unsafe_allow_html=True)
-c1, c2, c3, c4 = st.columns(4)
-countries = ["Semua ASEAN"] + sorted(df["reporter_name"].dropna().unique().tolist())
-sel_country = c1.selectbox("Negara pelapor", countries)
-cats = ["Semua Kategori"] + sorted(df["product_code"].dropna().unique().tolist())
-sel_cat = c2.selectbox("Kategori produk", cats)
-yr_min, yr_max = int(df["year"].min()), int(df["year"].max())
-sel_years = c3.slider("Rentang tahun", yr_min, yr_max, (yr_min, yr_max))
-exclude_intra = c4.checkbox("Tanpa intra-ASEAN (default)", value=True)
+with st.container(border=True):
+    st.markdown('<div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Filters</div><div style="font-size:1rem;font-weight:800;color:#12382E;">Filter Data Perdagangan</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.15rem;margin-bottom:0.55rem;">Pilih negara, kategori, rentang tahun, dan opsi intra-ASEAN.</div>', unsafe_allow_html=True)
+    c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
+    countries = ["Semua ASEAN"] + sorted(df["reporter_name"].dropna().unique().tolist())
+    sel_country = c1.selectbox("Negara pelapor", countries)
+    cats = ["Semua Kategori"] + sorted(df["product_code"].dropna().unique().tolist())
+    sel_cat = c2.selectbox("Kategori produk", cats)
+    yr_min, yr_max = int(df["year"].min()), int(df["year"].max())
+    sel_years = c3.slider("Rentang tahun", yr_min, yr_max, (yr_min, yr_max))
+    exclude_intra = c4.checkbox("Tanpa intra-ASEAN (default)", value=True)
+    if not fresh.empty:
+        st.caption("Umur data komoditas (B1): " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
 
 f = df[(df["year"] >= sel_years[0]) & (df["year"] <= sel_years[1])].copy()
 if sel_country != "Semua ASEAN":
@@ -139,13 +138,17 @@ else:
                 style_plotly(fig_d, height=420)
                 st.plotly_chart(fig_d, use_container_width=True)
                 st.caption(price_note)
-                st.dataframe(merged[["year","value_usd_thousand","value_index","idx_50_50","volume_proxy_50_50","volume_proxy_30_70","volume_proxy_70_30"]].tail(20),
-                             use_container_width=True, hide_index=True)
+                render_paginated_table(
+                    merged[["year","value_usd_thousand","value_index","idx_50_50","volume_proxy_50_50","volume_proxy_30_70","volume_proxy_70_30"]].sort_values("year", ascending=False),
+                    key_prefix="asean_fuels",
+                    page_size=8,
+                )
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Notes</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Catatan Asumsi</div></div>', unsafe_allow_html=True)
-st.markdown(
-    "- Toggle **Tanpa intra-ASEAN** default ON untuk menghindari hitung dobel (arus intra dicatat dari dua sisi pelapor/mitra).\n"
-    "- Dekomposisi Fuels memakai proxy indeks harga (Brent + batu bara) dan proxy volume = nilai / harga; ini pendekatan indikatif, bukan pengukuran volume fisik.\n"
-    "- Sawit, gandum, kedelai **tidak** didekomposisi dengan data ini karena tidak ada kategori HS yang padan di `aseanstats.csv`.\n"
-    "- Satuan nilai dagang: **USD ribu (thousand USD)** sesuai kolom sumber."
-)
+with st.container(border=True):
+    st.markdown('<div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Notes</div><div style="font-size:1rem;font-weight:800;color:#12382E;margin-bottom:0.35rem;">Catatan Asumsi</div>', unsafe_allow_html=True)
+    st.markdown(
+        "- Toggle **Tanpa intra-ASEAN** default ON untuk menghindari hitung dobel (arus intra dicatat dari dua sisi pelapor/mitra).\n"
+        "- Dekomposisi Fuels memakai proxy indeks harga (Brent + batu bara) dan proxy volume = nilai / harga; ini pendekatan indikatif, bukan pengukuran volume fisik.\n"
+        "- Sawit, gandum, kedelai **tidak** didekomposisi dengan data ini karena tidak ada kategori HS yang padan di `aseanstats.csv`.\n"
+        "- Satuan nilai dagang: **USD ribu (thousand USD)** sesuai kolom sumber."
+    )
