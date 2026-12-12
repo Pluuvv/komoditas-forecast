@@ -73,10 +73,21 @@ hist = prices[prices["series_id"] == sid][["obs_date","value"]].copy()
 hist["obs_date"] = pd.to_datetime(hist["obs_date"])
 hist = hist.sort_values("obs_date").tail(120)
 
-sub = fc[(fc["series_id"]==sid) & (fc["model"]==model) & (fc["horizon"]<=horizon)].copy()
-for c in ["data_vintage","target_date","run_date"]:
-    if c in sub.columns: sub[c] = pd.to_datetime(sub[c])
-sub = sub.sort_values("target_date")
+# use latest vintage for selected series+model so chart/table are consistent
+fc_s = fc[(fc["series_id"] == sid) & (fc["model"] == model)].copy()
+for c in ["data_vintage", "target_date", "run_date"]:
+    if c in fc_s.columns:
+        fc_s[c] = pd.to_datetime(fc_s[c], errors="coerce")
+if fc_s.empty:
+    st.warning("Tidak ada baris forecast untuk pilihan ini.")
+    st.stop()
+
+latest_vintage = fc_s["data_vintage"].max() if "data_vintage" in fc_s.columns else None
+sub = fc_s.copy()
+if pd.notna(latest_vintage):
+    sub = sub[sub["data_vintage"] == latest_vintage]
+sub = sub[sub["horizon"] <= horizon].sort_values("target_date")
+sub = sub.drop_duplicates(subset=["target_date", "horizon"], keep="last")
 
 if sub.empty:
     st.warning("Tidak ada baris forecast untuk pilihan ini.")
@@ -99,11 +110,15 @@ cov_actual = None
 if not metrics.empty:
     mm = metrics[(metrics['series_id']==sid) & (metrics['model']==model) & (metrics['horizon']==int(last_target['horizon']))]
     if not mm.empty and 'coverage_95' in mm.columns:
-        cov_actual = float(mm['coverage_95'].iloc[0])
-if cov_actual is not None:
-    st.info(cov_note + f" Coverage aktual (backtest, horizon {int(last_target['horizon'])}M): {cov_actual*100:.1f}%. Interval belum tentu terkalibrasi sempurna.")
+        cov_actual = pd.to_numeric(mm['coverage_95'], errors='coerce').iloc[0]
+cov_parts = [cov_note]
+if pd.notna(latest_vintage):
+    cov_parts.append(f"Vintage forecast: {pd.to_datetime(latest_vintage).date()}.")
+if cov_actual is not None and pd.notna(cov_actual):
+    cov_parts.append(f"Coverage aktual (backtest, horizon {int(last_target['horizon'])}M): {float(cov_actual)*100:.1f}%. Interval belum tentu terkalibrasi sempurna.")
 else:
-    st.info(cov_note + " Coverage aktual belum tersedia di cache untuk kombinasi ini.")
+    cov_parts.append("Coverage aktual belum tersedia di cache untuk kombinasi ini.")
+st.info(" ".join(cov_parts))
 
 fig = go.Figure()
 fig.add_trace(go.Scatter(x=hist["obs_date"], y=hist["value"], mode="lines", name="Aktual",
@@ -120,11 +135,15 @@ if "lower" in sub.columns and "upper" in sub.columns:
         name=f"Interval ({method or 'nominal'})",
         hoverinfo="skip",
     ))
-fig.update_layout(title=f"{name} ({meta['unit']}) ? Histori & Forecast", xaxis_title="Tanggal", yaxis_title=f"Harga ({meta['unit']})", hovermode="x unified")
+fig.update_layout(title=f"{name} ({meta['unit']}) - Histori & Forecast", xaxis_title="Tanggal", yaxis_title=f"Harga ({meta['unit']})", hovermode="x unified")
 style_plotly(fig, height=460)
 st.plotly_chart(fig, use_container_width=True)
 
 st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Detail</div><div class="ds-section-title">Tabel Forecast</div></div></div>', unsafe_allow_html=True)
-show = sub[["model","horizon","target_date","yhat","lower","upper","data_vintage","interval_method","interval_level"]].copy()
+cols = ["model","horizon","target_date","yhat","lower","upper","data_vintage","interval_method","interval_level"]
+show = sub[[c for c in cols if c in sub.columns]].copy()
+for c in ["target_date", "data_vintage"]:
+    if c in show.columns:
+        show[c] = pd.to_datetime(show[c], errors="coerce").dt.date
 render_paginated_table(show, key_prefix=f"fc_{sid}_{model}", page_size=6)
-st.caption("Catatan: Forecast dibaca dari `forecast_log` (kind=live). Backtest tidak ditampilkan di halaman ini. Tanggal target = data_vintage + horizon bulan (tanggal 1).")
+st.caption("Catatan: Forecast dibaca dari `forecast_log` (kind=live) menggunakan vintage terbaru untuk seri+model yang dipilih. Backtest tidak ditampilkan di halaman ini. Tanggal target = data_vintage + horizon bulan (tanggal 1).")

@@ -1,6 +1,5 @@
 """Core package for ASEAN & Global Commodity Forecasting and Direction Classification."""
 
-from src.config import *
-from src.models import *
-from src.models.ensemble import fit_predict as ensemble_fit_predict
-from src.models.ensemble import _compute_mase_scores
+# Keep package import lightweight for dashboard deploys.
+# Heavy model modules are imported by pipeline scripts directly (src.models.*).
+from src.config import *  # noqa: F401,F403

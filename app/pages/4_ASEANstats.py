@@ -59,10 +59,11 @@ net_bal = total_exp - total_imp
 k1.metric("Observasi (baris)", f"{len(f):,}")
 k2.metric("Total ekspor", f"${total_exp:,.2f}B")
 k3.metric("Total impor", f"${total_imp:,.2f}B")
-k4.metric("Neraca", f"${net_bal:+,.2f}B")
+net_str = f"-${abs(net_bal):,.2f}B" if net_bal < 0 else f"+${net_bal:,.2f}B"
+k4.metric("Neraca", net_str)
 st.caption(unit_note)
 
-col_a, col_b = st.columns(2, gap="medium")
+col_a, col_b = st.columns(2, gap="large")
 with col_a:
     trend = f.groupby("year", as_index=False)[["export_usd_thousand", "import_usd_thousand"]].sum()
     trend["Ekspor ($B)"] = trend["export_usd_thousand"] / 1e6

@@ -430,7 +430,7 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
     background: rgba(255, 255, 255, 0.88);
     border: 1px solid rgba(15, 23, 42, 0.07);
     border-radius: 18px;
-    padding: 0.95rem 1.1rem;
+    padding: 0.95rem 1.15rem !important;
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045), 0 1px 3px rgba(15, 23, 42, 0.03);
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
