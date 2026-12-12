@@ -9,7 +9,7 @@ import streamlit as st
 
 from src.config import COMMODITIES_MONTHLY
 from app._loader import get_monthly_table
-from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_sidebar_status, style_plotly
+from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_section_header, render_sidebar_status, style_plotly
 from src.monthly_analytics import latest_regime, drawdown_pct, rolling_volatility, regime_from_expanding_median
 
 st.set_page_config(page_title="Stratum - Risiko & Regime", page_icon="S", layout="wide", initial_sidebar_state="auto")
@@ -23,7 +23,11 @@ prices = get_monthly_table("commodity_prices_monthly")
 fx = get_monthly_table("fx_usdidr_monthly")
 fresh = get_monthly_table("data_freshness")
 regime_metrics = get_monthly_table("regime_metrics")
+if not regime_metrics.empty and "run_date" in regime_metrics.columns:
+    regime_metrics = regime_metrics[regime_metrics["run_date"] == regime_metrics["run_date"].max()].copy()
 regime_coefs = get_monthly_table("regime_lr_coefs")
+if not regime_coefs.empty and "run_date" in regime_coefs.columns:
+    regime_coefs = regime_coefs[regime_coefs["run_date"] == regime_coefs["run_date"].max()].copy()
 
 if prices.empty:
     st.warning("Data harga bulanan belum tersedia. Jalankan `python pipeline/run_monthly.py`.")
@@ -58,7 +62,13 @@ c4.metric("Harga terakhir (USD)", f"{last_price:,.2f} {meta['unit']}")
 
 st.info("Regime ditentukan dengan aturan transparan (B2): **Tinggi** jika volatilitas rolling 6 bulan (std log-return) > median ekspanding historis (min. 60 bulan). Ini dihitung dari data harga; bukan klaim kausal.")
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Context</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Harga dalam IDR (konteks)</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Context",
+    "Harga dalam IDR (konteks)",
+    "Kurs dipakai hanya untuk konteks tampilan rupiah, bukan prediktor.",
+    view_type="GRID VIEW",
+    icon_name="trending-up",
+)
 if fx.empty:
     st.info("Kurs USD/IDR bulanan tidak tersedia.")
 else:
@@ -90,12 +100,24 @@ with colB:
     style_plotly(fig_d, height=340)
     st.plotly_chart(fig_d, use_container_width=True)
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Regime Table</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Tabel Regime Bulanan (terbaru)</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Regime Table",
+    "Tabel Regime Bulanan (terbaru)",
+    "Riwayat volatilitas rolling 6M, label regime, dan drawdown.",
+    view_type="TABLE VIEW",
+    icon_name="table",
+)
 show = sub[["obs_date","value","vol_6m","regime","drawdown_pct"]].sort_values("obs_date", ascending=False).copy()
 show["obs_date"] = show["obs_date"].dt.date
 render_paginated_table(show, key_prefix=f"reg_hist_{sid}", page_size=10)
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Evaluation</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Evaluasi Klasifikasi Regime (B2)</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Evaluation",
+    "Evaluasi Klasifikasi Regime (B2)",
+    "Ranking menggunakan ROC-AUC dan Balanced Accuracy pada split kronologis.",
+    view_type="TABLE VIEW",
+    icon_name="shield",
+)
 if regime_metrics.empty:
     st.info("Belum ada artefak evaluasi regime B2 (`regime_metrics.csv`). Jalankan `python pipeline/run_b2_monthly_eval.py` untuk menghasilkan AUC, balanced accuracy, dan baseline mayoritas dari run nyata.")
 else:
@@ -116,7 +138,13 @@ else:
                 st.success(f"Logistic Regression ({lacc:.3f}) di atas baseline mayoritas ({bacc:.3f}) pada split kronologis ini (bukti terbatas pada split ini).")
         st.caption("Metrik: AUC dan balanced accuracy (bukan akurasi biasa) sesuai B2. Split kronologis, tanpa shuffle.")
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Interpretation</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Koefisien Logistic Regression (arah pengaruh)</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Interpretation",
+    "Koefisien Logistic Regression (arah pengaruh)",
+    "Arah asosiasi fitur lag/rolling terhadap peluang regime Tinggi.",
+    view_type="GRID VIEW",
+    icon_name="activity",
+)
 if regime_coefs.empty:
     st.info("Belum ada artefak koefisien regime (`regime_lr_coefs.csv`).")
 else:

@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app._loader import get_asean_trade, get_monthly_table
-from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_sidebar_status, style_plotly
+from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_section_header, render_sidebar_status, style_plotly
 
 st.set_page_config(page_title="Stratum - ASEAN & Komoditas", page_icon="S", layout="wide", initial_sidebar_state="auto")
 apply_theme(
@@ -49,7 +49,13 @@ if exclude_intra and "is_intra_asean" in f.columns:
     st.caption(f"Filter intra-ASEAN aktif: {before-len(f):,} baris intra-ASEAN dikeluarkan (menghindari double counting karena arus intra dicatat dua sisi).")
 
 # KPI
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Trade Snapshot</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Ringkasan Perdagangan</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.15rem;">Nilai dalam miliar USD (konversi dari ribu USD pada sumber).</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Trade Snapshot",
+    "Ringkasan Perdagangan",
+    "Nilai dalam miliar USD (konversi dari ribu USD pada sumber).",
+    view_type="KPI TILES",
+    icon_name="layers",
+)
 k1, k2, k3, k4 = st.columns(4)
 # values are in thousand USD (per brief) -> billion USD by /1e6
 unit_note = "Satuan sumber: ribu USD (USD thousand) sesuai kolom aseanstats.csv."
@@ -82,7 +88,13 @@ with col_b:
     style_plotly(fig_p, height=380)
     st.plotly_chart(fig_p, use_container_width=True)
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Trade Balance</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Neraca Perdagangan per Negara Pelapor</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Trade Balance",
+    "Neraca Perdagangan per Negara Pelapor",
+    "Perbandingan surplus dan defisit per negara ASEAN pada filter terpilih.",
+    view_type="GRID VIEW",
+    icon_name="grid",
+)
 by_country = f.groupby("reporter_name", as_index=False)["trade_balance_usd_thousand"].sum()
 by_country["Neraca ($B)"] = by_country["trade_balance_usd_thousand"] / 1e6
 by_country = by_country.sort_values("Neraca ($B)", ascending=False)
@@ -91,7 +103,13 @@ fig_c = px.bar(by_country, x="reporter_name", y="Neraca ($B)", color="Neraca ($B
 style_plotly(fig_c, height=380)
 st.plotly_chart(fig_c, use_container_width=True)
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Decomposition</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Dekomposisi Harga vs Volume (khusus Fuels)</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Decomposition",
+    "Dekomposisi Harga vs Volume (khusus Fuels)",
+    "Indeks harga proxy 50:50 Brent & Batu bara beserta sensitivitas 30:70 dan 70:30.",
+    view_type="GRID & TABLE VIEW",
+    icon_name="trending-up",
+)
 st.caption("Dibatasi hanya kategori Fuels. Sawit, gandum, kedelai **tidak** diklaim terhubung ke data aseanstats.csv ini (kategori HS berbeda).")
 fuels = df.copy()
 if exclude_intra and "is_intra_asean" in fuels.columns:

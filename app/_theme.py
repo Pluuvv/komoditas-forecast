@@ -309,11 +309,26 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.75rem;
     margin: 0.85rem 0 0.65rem 0;
     padding: 0.9rem 1.15rem;
+}
+.ds-layer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: #F4F7F5;
+    color: #12382E;
+    border: 1px solid rgba(18, 56, 46, 0.12);
+    white-space: nowrap;
 }
 .ds-section-eyebrow {
     font-size: 0.68rem;
@@ -596,14 +611,70 @@ def _nav_pages() -> list[list[tuple[str, str]]]:
     ]]
 
 
+_LUCIDE_PATHS = {
+    "layers": '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    "trending-up": '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    "check-circle": '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    "globe": '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    "grid": '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    "table": '<path d="M12 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
+    "activity": '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+    "arrow-up-right": '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',
+    "arrow-down-right": '<line x1="7" y1="7" x2="17" y2="17"/><polyline points="17 7 17 17 7 17"/>',
+    "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+}
+
+
+def icon_svg(name: str, size: int = 15, color: str = "currentColor") -> str:
+    """Return a crisp inline Lucide SVG icon (zero emoji dependency)."""
+    inner = _LUCIDE_PATHS.get(name, _LUCIDE_PATHS["grid"])
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+        f'viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
+        f'stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;">'
+        f'{inner}</svg>'
+    )
+
+
+def render_section_header(
+    eyebrow: str,
+    title: str,
+    subtitle: str | None = None,
+    view_type: str = "GRID VIEW",
+    icon_name: str = "grid",
+) -> None:
+    """Render standardized 3-tier section header following Grid/Table/KPI hierarchy."""
+    sub_html = f'<div class="ds-section-sub">{html.escape(subtitle)}</div>' if subtitle else ""
+    badge_html = (
+        f'<span class="ds-layer-badge">{icon_svg(icon_name, 13, "#12382E")}'
+        f'<span>{html.escape(view_type)}</span></span>'
+        if view_type
+        else ""
+    )
+    st.markdown(
+        f'<div class="ds-section-hdr">'
+        f'<div><div class="ds-section-eyebrow">{html.escape(eyebrow)}</div>'
+        f'<div class="ds-section-title">{html.escape(title)}</div>{sub_html}</div>'
+        f'{badge_html}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def render_nav() -> None:
-    """Render vertical navigation inside the dark left sidebar."""
+    """Render vertical navigation inside the dark left sidebar using Material vector icons."""
     candidates = _nav_pages()
     pages = candidates[0]
-    icons = ["🏠", "📈", "📊", "⚠️", "🌏"]
-    for (path, label), icon in zip(pages, icons):
+    material_icons = [
+        ":material/home:",
+        ":material/trending_up:",
+        ":material/analytics:",
+        ":material/shield:",
+        ":material/public:",
+    ]
+    for (path, label), icon in zip(pages, material_icons):
         try:
-            st.page_link(path, label=f"{icon}  {label}", use_container_width=True)
+            st.page_link(path, label=label, icon=icon, use_container_width=True)
         except Exception:
             alt = path.replace("pages/", "") if path.startswith("pages/") else f"pages/{path}" if path.endswith(".py") and "/" not in path and path != "Home.py" else path
             if alt == path and path == "Home.py":
@@ -611,7 +682,7 @@ def render_nav() -> None:
             elif alt == path and path == "../Home.py":
                 alt = "Home.py"
             try:
-                st.page_link(alt, label=f"{icon}  {label}", use_container_width=True)
+                st.page_link(alt, label=label, icon=icon, use_container_width=True)
             except Exception:
                 pass
 

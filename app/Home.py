@@ -11,7 +11,7 @@ import streamlit as st
 
 from src.config import COMMODITIES_MONTHLY
 from app._loader import get_monthly_table, get_forecast_log
-from app._theme import CHART_PALETTE, apply_theme, style_plotly
+from app._theme import CHART_PALETTE, apply_theme, icon_svg, render_section_header, style_plotly
 from src.monthly_analytics import pct_change_n, latest_regime
 
 st.set_page_config(page_title="Stratum - Executive Overview", page_icon="S", layout="wide", initial_sidebar_state="auto")
@@ -62,12 +62,12 @@ if not fx.empty:
 n_live = fc_log["series_id"].nunique() if not fc_log.empty and "series_id" in fc_log.columns else 0
 n_met_rows = len(metrics) if not metrics.empty else 0
 
-# Row 1: 4 Mockup-style KPI Cards (1st card featured dark, 3 cards clean white)
+# Row 1: 4 Summary KPI Tiles (Hierarchy Layer 1 — Single-Metric Tiles)
 k1, k2, k3, k4 = st.columns(4, gap="medium")
 k1.markdown(
     f"""
     <div class="ds-kpi-featured">
-        <div class="k-lbl"><span>Komoditas Aktif</span><span class="ds-kpi-icon" style="background:rgba(255,255,255,0.16);color:#FFFFFF;">$</span></div>
+        <div class="k-lbl"><span>Komoditas Aktif</span><span class="ds-kpi-icon" style="background:rgba(255,255,255,0.16);color:#FFFFFF;">{icon_svg("layers", 14, "#FFFFFF")}</span></div>
         <div class="k-val">{n_series} Seri</div>
         <div class="k-sub">Update: {html.escape(str(latest_dt))}</div>
     </div>
@@ -77,7 +77,7 @@ k1.markdown(
 k2.markdown(
     f"""
     <div class="ds-kpi-white">
-        <div class="k-lbl"><span>Forecast Live</span><span class="ds-kpi-icon" style="background:#F3FBEA;color:#0F5B2E;">↗</span></div>
+        <div class="k-lbl"><span>Forecast Live</span><span class="ds-kpi-icon" style="background:#F3FBEA;color:#0F5B2E;">{icon_svg("trending-up", 14, "#0F5B2E")}</span></div>
         <div class="k-val">{len(fc_log) if not fc_log.empty else 0}</div>
         <div class="k-sub">{n_live} seri punya proyeksi 1–6M</div>
     </div>
@@ -87,7 +87,7 @@ k2.markdown(
 k3.markdown(
     f"""
     <div class="ds-kpi-white">
-        <div class="k-lbl"><span>Evaluasi B2</span><span class="ds-kpi-icon" style="background:#EEF2F6;color:#0D2922;">✓</span></div>
+        <div class="k-lbl"><span>Evaluasi B2</span><span class="ds-kpi-icon" style="background:#EEF2F6;color:#0D2922;">{icon_svg("check-circle", 14, "#0D2922")}</span></div>
         <div class="k-val">{n_met_rows}</div>
         <div class="k-sub">Metrik rolling-origin (6 seri)</div>
     </div>
@@ -97,7 +97,7 @@ k3.markdown(
 k4.markdown(
     f"""
     <div class="ds-kpi-white">
-        <div class="k-lbl"><span>Kurs USD/IDR</span><span class="ds-kpi-icon" style="background:#F3FBEA;color:#4D7C2F;">★</span></div>
+        <div class="k-lbl"><span>Kurs USD/IDR</span><span class="ds-kpi-icon" style="background:#F3FBEA;color:#4D7C2F;">{icon_svg("globe", 14, "#4D7C2F")}</span></div>
         <div class="k-val">{html.escape(latest_fx)}</div>
         <div class="k-sub">Konteks tampilan (bukan prediktor)</div>
     </div>
@@ -132,7 +132,13 @@ else:
 if fx_note:
     st.info(fx_note)
 
-st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Trend Index</div><div class="ds-section-title">Indeks Harga (Base = 100)</div><div class="ds-section-sub">Bandingkan pergerakan relatif antar komoditas pada rentang waktu yang sama.</div></div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Trend Index",
+    "Indeks Harga (Base = 100)",
+    "Bandingkan pergerakan relatif antar komoditas pada rentang waktu yang sama.",
+    view_type="GRID VIEW",
+    icon_name="trending-up",
+)
 tf_offsets = {"1Y": pd.DateOffset(years=1), "3Y": pd.DateOffset(years=3), "5Y": pd.DateOffset(years=5), "10Y": pd.DateOffset(years=10)}
 max_dt = df["obs_date"].max()
 cutoff = df["obs_date"].min() if tf == "ALL" else max(df["obs_date"].min(), max_dt - tf_offsets[tf])
@@ -157,9 +163,8 @@ def _fmt_pct(v):
     if v is None:
         return '<span class="ds-watch-sub">-</span>'
     cls = "ds-up" if v >= 0 else "ds-down"
-    # ASCII escapes so the arrow survives a non-UTF8 rewrite of this file.
-    arr = "▲" if v >= 0 else "▼"
-    return f'<span class="{cls}">{arr} {v:+.2f}%</span>'
+    svg = icon_svg("arrow-up-right", 13, "#166534") if v >= 0 else icon_svg("arrow-down-right", 13, "#B91C1C")
+    return f'<span class="{cls}">{svg} {v:+.2f}%</span>'
 
 _delta = "\u0394"
 commodities = list(COMMODITIES_MONTHLY.keys())
@@ -213,7 +218,13 @@ for i, name in enumerate(commodities):
             unsafe_allow_html=True,
         )
 
-st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Modules</div><div class="ds-section-title">Ringkasan Modul</div><div class="ds-section-sub">Masuk ke detail forecast, akurasi model, risiko/regime, dan konteks ASEAN.</div></div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Modules",
+    "Ringkasan Modul",
+    "Masuk ke detail forecast, akurasi model, risiko/regime, dan konteks ASEAN.",
+    view_type="KPI TILES",
+    icon_name="layers",
+)
 c1,c2,c3,c4 = st.columns(4)
 n_fc = len(fc_log) if not fc_log.empty else 0
 n_live_series = fc_log["series_id"].nunique() if not fc_log.empty and "series_id" in fc_log.columns else 0

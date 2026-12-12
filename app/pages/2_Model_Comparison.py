@@ -7,7 +7,7 @@ import streamlit as st
 
 from src.config import COMMODITIES_MONTHLY
 from app._loader import get_monthly_table, get_forecast_log
-from app._theme import CHART_PALETTE, apply_theme, render_paginated_table, render_sidebar_status, style_plotly
+from app._theme import CHART_PALETTE, apply_theme, render_paginated_table, render_section_header, render_sidebar_status, style_plotly
 
 st.set_page_config(page_title="Stratum - Akurasi Model", page_icon="S", layout="wide", initial_sidebar_state="auto")
 apply_theme(
@@ -17,6 +17,8 @@ apply_theme(
 )
 
 metrics = get_monthly_table("metrics_monthly")
+if not metrics.empty and "run_date" in metrics.columns:
+    metrics = metrics[metrics["run_date"] == metrics["run_date"].max()].copy()
 fc_live = get_forecast_log("live")
 fc_back = get_forecast_log("backtest")
 prices = get_monthly_table("commodity_prices_monthly")
@@ -29,15 +31,21 @@ if not fresh.empty:
 
 name_map = {v['series_id']: k for k,v in COMMODITIES_MONTHLY.items()}
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Evaluation</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Tabel Rasio MAE vs Naive (B2)</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.15rem;">Bandingkan performa model terhadap baseline Naive per komoditas dan horizon.</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Evaluation",
+    "Tabel & Grafik Rasio MAE vs Naive (B2)",
+    "Bandingkan performa model terhadap baseline Naive per komoditas dan horizon.",
+    view_type="TABLE & GRID VIEW",
+    icon_name="table",
+)
 if metrics.empty:
     st.warning("Tabel `metrics_monthly` belum tersedia di cache ini. Jalankan `python pipeline/run_b2_monthly_eval.py` setelah B1 siap.")
 else:
     m = metrics.copy()
     if 'series_id' in m.columns:
         m['commodity'] = m['series_id'].map(name_map).fillna(m['series_id'])
-    # show horizon filter
-    hsel = st.multiselect("Horizon (bulan)", sorted(m['horizon'].unique().tolist()) if 'horizon' in m.columns else [1,3,6], default=[1,3,6])
+    with st.container(border=True):
+        hsel = st.multiselect("Horizon (bulan)", sorted(m['horizon'].unique().tolist()) if 'horizon' in m.columns else [1,3,6], default=[1,3,6])
     mf = m[m['horizon'].isin(hsel)] if hsel and 'horizon' in m.columns else m
     show_cols = [c for c in ["commodity","model","horizon","mae_ratio_mean","mae_ratio_std","win_rate_vs_naive","coverage_95","n","mae_mean"] if c in mf.columns]
     render_paginated_table(
@@ -55,7 +63,13 @@ else:
         style_plotly(fig, height=380)
         st.plotly_chart(fig, use_container_width=True)
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Live</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Track Record Live</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Live",
+    "Track Record Live",
+    "Forecast kind=live yang tanggal targetnya sudah punya realisasi.",
+    view_type="TABLE VIEW",
+    icon_name="table",
+)
 st.caption("Track record live = forecast kind=live yang tanggal targetnya sudah punya realisasi. Digabung dengan harga aktual saat dibaca (bukan ditulis ke log).")
 if fc_live.empty or prices.empty:
     st.info("Belum ada data live/price untuk menghitung track record.")
@@ -78,7 +92,13 @@ else:
             page_size=10,
         )
 
-st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Historical</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Backtest (Historis)</div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Historical",
+    "Backtest (Historis)",
+    "Hasil rolling-origin backtest/CV historis (kind=backtest), terpisah dari live.",
+    view_type="TABLE VIEW",
+    icon_name="table",
+)
 st.caption("Label jelas: ini hasil backtest/CV historis (kind=backtest), bukan track record live.")
 if fc_back.empty:
     st.info("Belum ada baris `kind=backtest` di `forecast_log` pada cache ini. Jalankan `python pipeline/run_b2_monthly_eval.py`.")

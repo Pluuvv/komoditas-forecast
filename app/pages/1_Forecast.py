@@ -7,7 +7,7 @@ import streamlit as st
 
 from src.config import COMMODITIES_MONTHLY
 from app._loader import get_monthly_table, get_forecast_log
-from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_sidebar_status, style_plotly
+from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_section_header, render_sidebar_status, style_plotly
 
 st.set_page_config(page_title="Stratum - Forecast", page_icon="S", layout="wide", initial_sidebar_state="auto")
 apply_theme(
@@ -139,7 +139,13 @@ fig.update_layout(title=f"{name} ({meta['unit']}) - Histori & Forecast", xaxis_t
 style_plotly(fig, height=460)
 st.plotly_chart(fig, use_container_width=True)
 
-st.markdown('<div class="ds-section-hdr"><div><div class="ds-section-eyebrow">Detail</div><div class="ds-section-title">Tabel Forecast</div></div></div>', unsafe_allow_html=True)
+render_section_header(
+    "Detail",
+    "Tabel Forecast",
+    "Baris proyeksi bulanan untuk horizon terpilih.",
+    view_type="TABLE VIEW",
+    icon_name="table",
+)
 cols = ["model","horizon","target_date","yhat","lower","upper","data_vintage","interval_method","interval_level"]
 show = sub[[c for c in cols if c in sub.columns]].copy()
 for c in ["target_date", "data_vintage"]:
