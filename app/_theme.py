@@ -77,8 +77,8 @@ html, body, [class*="css"], .stApp {
 }
 
 .block-container {
-    padding-top: 0.9rem !important;
-    padding-bottom: 1.6rem !important;
+    padding-top: 1rem !important;
+    padding-bottom: 2rem !important;
     max-width: 1400px;
 }
 
@@ -87,9 +87,11 @@ html, body, [class*="css"], .stApp {
     box-sizing: border-box;
 }
 
-/* Vertical rhythm */
-[data-testid="stVerticalBlock"] { gap: 0.7rem; }
-.stMarkdown { margin-bottom: 0 !important; }
+/* Vertical rhythm (avoid over-tight global spacing that breaks chart/markdown layout) */
+[data-testid="stVerticalBlock"] { gap: 0.9rem; }
+[data-testid="stElementContainer"] { margin-bottom: 0; }
+div[data-testid="stPlotlyChart"] { margin-top: 0.1rem; margin-bottom: 0.2rem; }
+div[data-testid="stMetric"] { padding: 0.1rem 0; }
 .stRadio [role="radiogroup"] { gap: 0.35rem !important; flex-wrap: wrap; }
 .stRadio label[data-baseweb="radio"] {
     background: rgba(255,255,255,0.62);
@@ -178,7 +180,7 @@ section[data-testid="stSidebar"] { display: none !important; }
 
 /* Nav pills (st.page_link) */
 .nav-pills {
-    margin: 0 0 0.85rem 0;
+    margin: 0 0 1rem 0;
     padding: 0.35rem 0.1rem 0.4rem 0.1rem;
     position: sticky;
     top: 4.15rem;
@@ -225,7 +227,7 @@ section[data-testid="stSidebar"] { display: none !important; }
     border-radius: 18px;
     padding: 0.95rem 1rem;
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
-    margin-bottom: 0.8rem;
+    margin-bottom: 0.75rem;
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
 }

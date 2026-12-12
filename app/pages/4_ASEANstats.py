@@ -63,7 +63,7 @@ k3.metric("Total impor", f"${total_imp:,.2f}B")
 k4.metric("Neraca", f"${net_bal:+,.2f}B")
 st.caption(unit_note)
 
-col_a, col_b = st.columns(2, gap="medium")
+col_a, col_b = st.columns(2, gap="large")
 with col_a:
     trend = f.groupby("year", as_index=False)[["export_usd_thousand", "import_usd_thousand"]].sum()
     trend["Ekspor ($B)"] = trend["export_usd_thousand"] / 1e6

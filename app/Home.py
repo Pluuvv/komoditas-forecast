@@ -84,15 +84,12 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown('<div class="ds-panel" style="padding:0.9rem 1rem; margin-bottom:0.25rem;">', unsafe_allow_html=True)
-hdr, ctrl1, ctrl2 = st.columns([1.5, 0.8, 1.4], vertical_alignment="bottom")
-with hdr:
-    st.markdown('<div style="padding:0.05rem 0;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.12rem;">Market Snapshot</div><div style="font-size:1.05rem;font-weight:800;color:#183B2A;line-height:1.2;">Harga Terakhir & Perubahan</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.18rem;line-height:1.45;">Perubahan 1 bulan / 3 bulan dan status regime volatilitas per komoditas.</div></div>', unsafe_allow_html=True)
+st.markdown('<div class="ds-panel" style="padding:0.85rem 1rem; margin-bottom:0.35rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.12rem;">Market Snapshot</div><div style="font-size:1.05rem;font-weight:800;color:#183B2A;line-height:1.2;">Harga Terakhir & Perubahan</div><div style="font-size:0.76rem;color:#64748B;margin-top:0.18rem;line-height:1.45;">Perubahan 1 bulan / 3 bulan dan status regime volatilitas per komoditas.</div></div>', unsafe_allow_html=True)
+ctrl1, ctrl2 = st.columns([1, 2])
 with ctrl1:
     currency = st.radio("Mata uang", ["USD", "IDR"], horizontal=True)
 with ctrl2:
     tf = st.radio("Rentang indeks", ["1Y", "3Y", "5Y", "10Y", "ALL"], index=2, horizontal=True)
-st.markdown('</div>', unsafe_allow_html=True)
 
 df = prices.copy()
 fx_note = None
