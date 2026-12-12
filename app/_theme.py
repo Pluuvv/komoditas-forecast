@@ -91,7 +91,6 @@ html, body, [class*="css"], .stApp {
 [data-testid="stVerticalBlock"] { gap: 0.9rem; }
 [data-testid="stElementContainer"] { margin-bottom: 0; }
 div[data-testid="stPlotlyChart"] { margin-top: 0.1rem; margin-bottom: 0.2rem; }
-div[data-testid="stMetric"] { padding: 0.1rem 0; }
 
 /* Prevent Streamlit columns from visually overlapping on narrow widths */
 @media (max-width: 1100px) {
@@ -335,7 +334,7 @@ section[data-testid="stSidebar"] { display: none !important; }
     background: rgba(255,255,255,0.58);
     border: 1px solid rgba(255,255,255,0.72);
     border-radius: 20px;
-    padding: 0.85rem 1rem;
+    padding: 0.9rem 1.1rem !important;
     box-shadow: var(--shadow-card);
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
