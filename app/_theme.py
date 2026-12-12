@@ -61,6 +61,10 @@ _CUSTOM_CSS = """
     --stratum-border: rgba(17, 17, 17, 0.10);
     --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.04);
     --glass-blur: blur(14px);
+    --space-gap: 1rem;
+    --card-pad-y: 1.1rem;
+    --card-pad-x: 1.25rem;
+    --card-radius: 16px;
 }
 
 html, body, [class*="css"], .stApp {
@@ -85,8 +89,9 @@ html, body, [class*="css"], .stApp {
     box-sizing: border-box;
 }
 
-/* Vertical rhythm */
-[data-testid="stVerticalBlock"] { gap: 0.85rem; }
+/* Vertical & horizontal rhythm — single uniform gap between all cards and sections */
+[data-testid="stVerticalBlock"] { gap: var(--space-gap) !important; }
+[data-testid="stHorizontalBlock"] { gap: var(--space-gap) !important; }
 .stMarkdown { margin-bottom: 0 !important; }
 .stRadio [role="radiogroup"] { gap: 0.35rem !important; flex-wrap: wrap; }
 .stRadio label[data-baseweb="radio"] {
@@ -188,16 +193,16 @@ section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page
 /* Main Top Page Header Bar */
 .ds-main-hdr {
     background: #FFFFFF;
-    border: 1px solid rgba(15, 23, 42, 0.06);
-    border-radius: 16px;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: var(--card-radius);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.75rem;
-    padding: 0.95rem 1.2rem;
-    margin-bottom: 0.85rem;
+    padding: var(--card-pad-y) var(--card-pad-x);
+    margin: 0;
 }
 .ds-pill {
     display: inline-flex;
@@ -218,10 +223,11 @@ section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page
 .ds-kpi-featured {
     background: linear-gradient(155deg, #0D2922 0%, #12382E 100%);
     color: #FFFFFF;
-    border-radius: 16px;
-    padding: 1.1rem 1.25rem;
+    border-radius: var(--card-radius);
+    padding: var(--card-pad-y) var(--card-pad-x);
     box-shadow: 0 10px 24px rgba(13, 41, 34, 0.20);
     height: 100%;
+    margin: 0;
 }
 .ds-kpi-featured .k-lbl { font-size: 0.74rem; font-weight: 600; color: #C5D9D1; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.04em; }
 .ds-kpi-featured .k-val { font-size: 1.85rem; font-weight: 800; color: #FFFFFF; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -0.02em; }
@@ -230,27 +236,117 @@ section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page
 .ds-kpi-white {
     background: #FFFFFF;
     color: #111111;
-    border: 1px solid rgba(15, 23, 42, 0.06);
-    border-radius: 16px;
-    padding: 1.1rem 1.25rem;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: var(--card-radius);
+    padding: var(--card-pad-y) var(--card-pad-x);
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
     height: 100%;
+    margin: 0;
 }
 .ds-kpi-white .k-lbl { font-size: 0.74rem; font-weight: 600; color: #64748B; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.04em; }
 .ds-kpi-white .k-val { font-size: 1.75rem; font-weight: 800; color: #111111; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -0.02em; }
 .ds-kpi-white .k-sub { font-size: 0.72rem; color: #64748B; margin-top: 0.4rem; }
 .ds-kpi-icon { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 800; }
+.ds-kpi-grid-2x2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 1fr);
+    gap: var(--space-gap);
+    width: 100%;
+    height: 240px;
+    min-height: 240px;
+    box-sizing: border-box;
+}
+.ds-watch-grid-6 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    gap: var(--space-gap);
+    width: 100%;
+    height: 644px;
+    min-height: 644px;
+    box-sizing: border-box;
+}
+.ds-watch-grid-6 .ds-panel {
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0.72rem 1rem !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+.ds-kpi-grid-2x2 .ds-kpi-featured,
+.ds-kpi-grid-2x2 .ds-kpi-white {
+    padding: 0.95rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    height: 100%;
+}
+.ds-home-hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+.ds-chart-card-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+.ds-legend-wrap {
+    padding: 0.9rem 0 0.4rem 0;
+    border-top: 1px solid rgba(15, 23, 42, 0.07);
+}
+.ds-legend-3x2 {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: center;
+    gap: 0.55rem 2.6rem;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+}
+.ds-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #334155;
+}
+.ds-legend-swatch {
+    width: 18px;
+    height: 3.5px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+.ds-legend-lbl {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 
 /* Native Streamlit container(border=True) in Streamlit 1.68+ styled as crisp white web card */
 [data-testid="stVerticalBlockBorderWrapper"],
 div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] {
     background: #FFFFFF !important;
     border: 1px solid rgba(15, 23, 42, 0.07) !important;
-    border-radius: 18px !important;
-    padding: 1.05rem 1.25rem !important;
+    border-radius: var(--card-radius) !important;
+    padding: var(--card-pad-y) var(--card-pad-x) !important;
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045) !important;
-    margin-top: 0.85rem !important;
-    margin-bottom: 0.85rem !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
 }
 div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-testid="stHorizontalBlock"] {
     align-items: center !important;
@@ -263,6 +359,43 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
     padding: 0 !important;
     box-shadow: none !important;
     margin: 0 !important;
+}
+/* Home merged hero+filter card aligned flush top/bottom with right 2x2 KPI grid */
+div[data-testid="stLayoutWrapper"]:has(.ds-home-hero-inner),
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-home-hero-inner) {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
+div[data-testid="stLayoutWrapper"]:has(.ds-home-hero-inner) > div[data-testid="stVerticalBlock"],
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-home-hero-inner) > div[data-testid="stVerticalBlock"] {
+    margin: 0 !important;
+    padding: var(--card-pad-y) var(--card-pad-x) !important;
+    height: 240px !important;
+    min-height: 240px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+}
+/* Home unified Trend Index card aligned top/bottom with Watchlist stack */
+div[data-testid="stLayoutWrapper"]:has(.ds-chart-card-hdr) > div[data-testid="stVerticalBlock"],
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) > div[data-testid="stVerticalBlock"] {
+    margin: 0 !important;
+    padding: var(--card-pad-y) var(--card-pad-x) !important;
+    height: 644px !important;
+    min-height: 644px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+}
+div[data-testid="stLayoutWrapper"]:has(.ds-chart-card-hdr) .stPlotlyChart,
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) .stPlotlyChart {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
 }
 
 /* Page Title Banner below Navbar (Level 1 Hierarchy) */
@@ -291,10 +424,10 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
 .ds-panel {
     background: rgba(255, 255, 255, 0.88);
     border: 1px solid rgba(15, 23, 42, 0.07);
-    border-radius: 18px;
-    padding: 1rem 1.15rem;
+    border-radius: var(--card-radius);
+    padding: var(--card-pad-y) var(--card-pad-x);
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045), 0 1px 3px rgba(15, 23, 42, 0.03);
-    margin-bottom: 0.85rem;
+    margin: 0;
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
     transition: transform 0.16s ease, box-shadow 0.16s ease;
@@ -305,15 +438,15 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
 .ds-section-hdr {
     background: #FFFFFF;
     border: 1px solid rgba(15, 23, 42, 0.07);
-    border-radius: 16px;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    border-radius: var(--card-radius);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin: 0.85rem 0 0.65rem 0;
-    padding: 0.9rem 1.15rem;
+    margin: 0;
+    padding: var(--card-pad-y) var(--card-pad-x);
 }
 .ds-layer-badge {
     display: inline-flex;
@@ -444,8 +577,8 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
 [data-testid="stMetric"] {
     background: rgba(255, 255, 255, 0.88);
     border: 1px solid rgba(15, 23, 42, 0.07);
-    border-radius: 18px;
-    padding: 0.95rem 1.15rem !important;
+    border-radius: var(--card-radius);
+    padding: var(--card-pad-y) var(--card-pad-x) !important;
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045), 0 1px 3px rgba(15, 23, 42, 0.03);
     backdrop-filter: blur(14px) saturate(115%);
     -webkit-backdrop-filter: blur(14px) saturate(115%);
@@ -513,8 +646,8 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
 .stPlotlyChart {
     background: #FFFFFF !important;
     border: 1px solid rgba(15, 23, 42, 0.07);
-    border-radius: 18px;
-    padding: 0.65rem 0.85rem 0.75rem 0.85rem;
+    border-radius: var(--card-radius);
+    padding: var(--card-pad-y) var(--card-pad-x);
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
     width: 100% !important;
     max-width: 100% !important;
@@ -718,12 +851,25 @@ details.ds-acc-card[open] .ds-acc-body {
     .ds-nav-right [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; justify-content: flex-start !important; }
     .ds-nav-right [data-testid="stColumn"] { flex: 1 1 auto !important; min-width: fit-content !important; }
     .ds-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    div[data-testid="stLayoutWrapper"]:has(.ds-home-hero-inner) > div[data-testid="stVerticalBlock"],
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-home-hero-inner) > div[data-testid="stVerticalBlock"],
+    div[data-testid="stLayoutWrapper"]:has(.ds-chart-card-hdr) > div[data-testid="stVerticalBlock"],
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) > div[data-testid="stVerticalBlock"],
+    .ds-watch-grid-6 {
+        height: auto !important;
+        min-height: auto !important;
+        grid-template-rows: none !important;
+    }
     .block-container { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
     .ds-acc-stack { padding: 1.05rem; gap: 0.8rem; border-radius: 18px; }
     summary.ds-acc-summary { padding: 0.9rem 1rem; }
 }
 @media (max-width: 540px) {
     .ds-kpi-row { grid-template-columns: 1fr; }
+    .ds-kpi-grid-2x2 { grid-template-columns: 1fr; min-height: auto; }
+    div[data-testid="stVerticalBlock"]:has(> div .ds-home-hero-inner) { min-height: auto !important; }
+    div[data-testid="stVerticalBlock"]:has(> div .ds-chart-card-hdr) { min-height: auto !important; }
+    .ds-legend-3x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ds-acc-stack { padding: 0.85rem; gap: 0.7rem; }
     .ds-acc-right { width: 100%; justify-content: flex-end; }
 }
@@ -894,7 +1040,7 @@ def render_nav() -> None:
                 pass
 
 
-def apply_theme(title: str, subtitle: str, badge_text: str | None = None) -> None:
+def apply_theme(title: str, subtitle: str, badge_text: str | None = None, show_header: bool = True) -> None:
     """Inject Stratum mockup-style CSS: dark left sidebar + clean light canvas + cards."""
     st.markdown(_CUSTOM_CSS, unsafe_allow_html=True)
 
@@ -918,13 +1064,14 @@ def apply_theme(title: str, subtitle: str, badge_text: str | None = None) -> Non
         )
         render_nav()
 
-    badge_html = (
-        f'<span class="ds-pill"><span class="ds-pill-dot"></span>{html.escape(badge_text)}</span>'
-        if badge_text
-        else ""
-    )
-    st.markdown(
-        f"""
+    if show_header:
+        badge_html = (
+            f'<span class="ds-pill"><span class="ds-pill-dot"></span>{html.escape(badge_text)}</span>'
+            if badge_text
+            else ""
+        )
+        st.markdown(
+            f"""
         <div class="ds-main-hdr">
             <div>
                 <h1 class="ds-topbar-title">{html.escape(title)}</h1>
@@ -933,8 +1080,8 @@ def apply_theme(title: str, subtitle: str, badge_text: str | None = None) -> Non
             {badge_html}
         </div>
         """,
-        unsafe_allow_html=True,
-    )
+            unsafe_allow_html=True,
+        )
 
 
 def render_paginated_table(
