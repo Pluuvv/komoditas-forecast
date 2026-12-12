@@ -92,6 +92,21 @@ html, body, [class*="css"], .stApp {
 [data-testid="stElementContainer"] { margin-bottom: 0; }
 div[data-testid="stPlotlyChart"] { margin-top: 0.1rem; margin-bottom: 0.2rem; }
 div[data-testid="stMetric"] { padding: 0.1rem 0; }
+
+/* Prevent Streamlit columns from visually overlapping on narrow widths */
+@media (max-width: 1100px) {
+  [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 0.75rem !important; }
+  [data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+    flex: 1 1 calc(50% - 0.75rem) !important;
+    min-width: 280px !important;
+  }
+}
+@media (max-width: 700px) {
+  [data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+    flex: 1 1 100% !important;
+    min-width: 100% !important;
+  }
+}
 .stRadio [role="radiogroup"] { gap: 0.35rem !important; flex-wrap: wrap; }
 .stRadio label[data-baseweb="radio"] {
     background: rgba(255,255,255,0.62);
@@ -121,11 +136,11 @@ section[data-testid="stSidebar"] { display: none !important; }
 
 /* Top Bar */
 .ds-topbar {
-    background: rgba(255, 255, 255, 0.66);
+    background: rgba(255, 255, 255, 0.72);
     border: 1px solid rgba(255,255,255,0.82);
     border-radius: 14px;
-    padding: 0.75rem 1.15rem;
-    margin-bottom: 0.6rem;
+    padding: 0.8rem 1.15rem;
+    margin: 0 0 0.75rem 0;
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.9);
     backdrop-filter: blur(18px) saturate(125%);
     -webkit-backdrop-filter: blur(18px) saturate(125%);
@@ -134,9 +149,8 @@ section[data-testid="stSidebar"] { display: none !important; }
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
-    position: sticky;
-    top: 0;
-    z-index: 1002;
+    position: relative;
+    z-index: 5;
 }
 .ds-brand { display:flex; align-items:center; gap:0.85rem; }
 .ds-logo-mark {
@@ -146,7 +160,7 @@ section[data-testid="stSidebar"] { display: none !important; }
     overflow: visible;
     flex: 0 0 auto;
 }
-.ds-logo-mark img { height: 42px; width: auto; max-width: 260px; object-fit: contain; display:block; }
+.ds-logo-mark img { height: 40px; width: auto; max-width: 240px; object-fit: contain; display:block; }
 .ds-logo-mark.logo-square img { width: 44px; height: 44px; }
 .ds-logo-mark span { color:#0F5B2E; font-weight:800; font-size:1rem; line-height:1; }
 .ds-brand-name { display:none; }
@@ -181,14 +195,10 @@ section[data-testid="stSidebar"] { display: none !important; }
 /* Nav pills (st.page_link) */
 .nav-pills {
     margin: 0 0 1rem 0;
-    padding: 0.35rem 0.1rem 0.4rem 0.1rem;
-    position: sticky;
-    top: 4.15rem;
-    z-index: 1001;
-    background: rgba(244, 246, 243, 0.42);
-    backdrop-filter: blur(14px) saturate(115%);
-    -webkit-backdrop-filter: blur(14px) saturate(115%);
-    border-radius: 12px;
+    padding: 0.2rem 0 0.2rem 0;
+    position: relative;
+    z-index: 4;
+    background: transparent;
 }
 .nav-pills [data-testid="stHorizontalBlock"] { gap: 0.75rem !important; align-items: stretch; }
 .nav-pills [data-testid="stPageLink"] a {
