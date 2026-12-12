@@ -1,261 +1,305 @@
-"""Build notebooks/EDA_dan_Modeling_Komoditas.ipynb using nbformat (single source of truth via src/)."""
-
-import os
-import nbformat as nbf
-
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NB_DIR = os.path.join(ROOT_DIR, "notebooks")
-os.makedirs(NB_DIR, exist_ok=True)
-NB_PATH = os.path.join(NB_DIR, "EDA_dan_Modeling_Komoditas.ipynb")
-
-nb = nbf.v4.new_notebook()
-cells = []
-
-
-def md(text):
-    cells.append(nbf.v4.new_markdown_cell(text.strip()))
-
-
-def code(text):
-    cells.append(nbf.v4.new_code_cell(text.strip()))
-
-
-md("""
-# Analisis Data Science (CRISP-DM): Forecasting Harga Komoditas, Klasifikasi Arah Harga, & Perdagangan ASEAN
-
-Notebook ini menggunakan modul **`src/`** yang **sama persis** dengan pipeline harian (`pipeline/run_daily.py`) dan Dashboard Streamlit (`app/`), sehingga seluruh metrik, split urut waktu, dan fitur dijamin 100% konsisten (*single source of truth*).
-
-### Alur CRISP-DM
-1. **Business & Data Understanding** — 5 komoditas global (`Gold`, `Crude Oil (WTI)`, `Copper`, `Natural Gas`, `Soybean Oil`) + kurs `USD/IDR` (21.275+ baris harian dari `yfinance`), serta perdagangan bilateral Mineral & Batu Bara 10 negara ASEAN (59.924 baris dari World Bank WITS / UN Comtrade).
-2. **Exploratory Data Analysis (EDA)** — Tren harga, volatilitas return, outlier boxplot, korelasi lintas komoditas & kurs, serta neraca perdagangan ASEAN.
-3. **Data Preparation & Verifikasi Anti-Leakage** — Fitur lag, rolling mean/std, RSI-14, MACD, dan kurs USD/IDR (murni `< t`, split strictly chronological).
-4. **Forecasting (Rolling CV Urut Waktu)** — `Naive`, `SARIMA`, `Prophet/Holt`, `RandomForest`, `XGBoost`, `LightGBM` (`MAE, RMSE, MAPE, MASE`).
-5. **Direction Classification (Naik=1 vs Turun=0)** — 3+ model materi kuliah (`LogisticRegression`, `DecisionTree`, `RandomForest`, `GradientBoosting`) + model luar (`XGBoost`), lengkap dengan Confusion Matrix, Overfitting Check, & Feature Importance.
-""")
-
-code("""
+"""Generate notebooks/EDA_dan_Modeling_Komoditas.ipynb aligned with the monthly FRED/IMF + Regime pipeline."""
 import json
-import os
-import sys
-import warnings
+from pathlib import Path
 
-warnings.filterwarnings("ignore")
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "notebooks" / "EDA_dan_Modeling_Komoditas.ipynb"
 
-ROOT = os.path.abspath("..") if os.path.basename(os.getcwd()) == "notebooks" else os.getcwd()
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
 
-import matplotlib.pyplot as plt
+def md(text: str) -> dict:
+    return {
+        "cell_type": "markdown",
+        "metadata": {},
+        "source": [line + "\n" for line in text.strip().splitlines()],
+    }
+
+
+def code(text: str) -> dict:
+    return {
+        "cell_type": "code",
+        "execution_count": None,
+        "metadata": {},
+        "outputs": [],
+        "source": [line + "\n" for line in text.strip().splitlines()],
+    }
+
+
+cells = [
+    md("""# Stratum: Forecasting Harga Komoditas Bulanan, Klasifikasi Regime Volatilitas, dan Perdagangan ASEAN (CRISP-DM)
+
+Notebook ini disusun untuk Google Colab dan lingkungan lokal, selaras dengan pipeline bulanan Stratum (`branch: upgrade-ui-fix`):
+- **6 Komoditas Bulanan FRED/IMF (2000–2026):** Batu bara Australia (`PCOALAUUSDM`), Minyak sawit (`PPOILUSDM`), Nikel (`PNICKUSDM`), Minyak Brent (`POILBREUSDM`), Gandum (`PWHEAMTUSDM`), dan Kedelai (`PSOYBUSDM`).
+- **Kurs USD/IDR Bulanan:** `IDR=X` (konteks tampilan, bukan prediktor).
+- **Perdagangan ASEAN (2008–2023):** World Bank WITS + OWID bebas hitungan ganda intra-ASEAN.
+- **Pemodelan:** Rolling-origin forecasting (ARIMA, ETS, LightGBM, Ensemble vs Naive) & klasifikasi regime volatilitas (Random Forest, Gradient Boosting, Decision Tree, Logistic Regression)."""),
+
+    code("""import os, sys, subprocess
+from pathlib import Path
+
+# Otomatis clone repo jika dijalankan di Google Colab
+if "google.colab" in sys.modules:
+    repo_dir = Path("/content/komoditas-forecast")
+    if not repo_dir.exists():
+        subprocess.run(
+            ["git", "clone", "-b", "upgrade-ui-fix", "https://github.com/Pluuvv/komoditas-forecast.git", str(repo_dir)],
+            check=True,
+        )
+    os.chdir(repo_dir)
+else:
+    cwd = Path.cwd()
+    if cwd.name == "notebooks":
+        os.chdir(cwd.parent)
+
+sys.path.insert(0, str(Path.cwd()))
+
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 import seaborn as sns
 
-from src.config import COMMODITIES
-from src.data import load_asean_trade
-from src.db import load_table
-from src.features import build_classifier_dataset, build_forecast_features
+sns.set_theme(style="whitegrid", palette="deep")
+plt.rcParams["figure.dpi"] = 120
+print("Working directory:", Path.cwd())"""),
 
-sns.set_theme(style="whitegrid")
-plt.rcParams["figure.figsize"] = (12, 5)
-print("Project Root:", ROOT)
-""")
+    md("## 1. Data Understanding & Pemeriksaan Kualitas Data"),
 
-md("## 1. Data Understanding & Pemeriksaan Kualitas Data")
+    code("""prices = pd.read_csv("data/cache/commodity_prices_monthly.csv", parse_dates=["obs_date"])
+fx = pd.read_csv("data/cache/fx_usdidr_monthly.csv", parse_dates=["obs_date"])
+fresh = pd.read_csv("data/cache/data_freshness.csv")
+asean = pd.read_csv("data/aseanstats.csv")
 
-code("""
-prices_df = load_table("prices")
-fx_df = load_table("fx_usdidr")
-forecasts_df = load_table("forecasts")
-metrics_df = load_table("metrics")
-clf_df = load_table("clf_metrics")
-fi_df = load_table("feature_importance")
-asean_df = load_asean_trade()
+print("=== Ringkasan Kualitas Data Bulanan FRED/IMF ===")
+print(f"Total baris       : {len(prices):,} ({prices['series_id'].nunique()} komoditas x {len(prices)//prices['series_id'].nunique()} bulan)")
+print(f"Rentang tanggal   : {prices['obs_date'].min().strftime('%Y-%m')} s.d. {prices['obs_date'].max().strftime('%Y-%m')}")
+print(f"Missing value     : {prices['value'].isna().sum()}")
+print(f"Duplikat (id,tgl) : {prices.duplicated(subset=['series_id', 'obs_date']).sum()}")
+print(f"Nilai <= 0        : {(prices['value'] <= 0).sum()}")
 
-print(f"Total baris harga komoditas : {len(prices_df):,}")
-print(f"Total baris kurs USD/IDR    : {len(fx_df):,}")
-print(f"Total baris perdagangan ASEAN: {len(asean_df):,}")
-print("\\nRentang tanggal & jumlah baris per komoditas:")
-summary = prices_df.groupby("commodity").agg(
-    rows=("close", "count"),
-    start_date=("date", "min"),
-    end_date=("date", "max"),
-    mean_price=("close", "mean"),
-    std_price=("close", "std"),
-    min_price=("close", "min"),
-    max_price=("close", "max"),
-).round(2)
-display(summary)
-print("\\nMissing values di prices_df:", prices_df.isna().sum().to_dict())
-""")
+print("\\n=== Kurs USD/IDR Bulanan ===")
+print(f"Total bulan       : {len(fx)} ({fx['obs_date'].min().strftime('%Y-%m')} s.d. {fx['obs_date'].max().strftime('%Y-%m')})")
 
-md("## 2. Exploratory Data Analysis (EDA)")
+print("\\n=== Data Perdagangan ASEAN (aseanstats.csv) ===")
+intra_flag = asean["is_intra_asean"].astype(bool) if "is_intra_asean" in asean.columns else pd.Series(False, index=asean.index)
+print(f"Total baris       : {len(asean):,} x {asean.shape[1]} kolom")
+print(f"Baris intra-ASEAN : {int(intra_flag.sum()):,} (dikeluarkan sebagai pengaturan awal)")
+print(f"Baris non-intra   : {int((~intra_flag).sum()):,}")
+display(fresh)"""),
 
-code("""
-# 2.1 Tren Harga Relatif (Indeks Base = 100 sejak awal data)
-piv = prices_df.pivot(index="date", columns="commodity", values="close").sort_index().ffill().dropna()
-indexed = piv / piv.iloc[0] * 100
+    md("## 2. Exploratory Data Analysis (EDA) Formal\nAturan keputusan musiman: jika kekuatan musiman $F_s < 0{,}30$ maka memakai **ARIMA**; jika $F_s \\ge 0{,}30$ memakai **SARIMA**."),
 
-fig, ax = plt.subplots(figsize=(13, 5))
-for col in indexed.columns:
-    ax.plot(indexed.index, indexed[col], label=col, linewidth=1.6)
-ax.set_title("Tren Harga Relatif 5 Komoditas Global (Base = 100)", fontsize=13, fontweight="bold")
-ax.set_ylabel("Indeks Harga (Base = 100)")
-ax.set_xlabel("Tahun")
-ax.legend()
+    code("""eda = pd.read_csv("data/cache/eda_tests.csv")
+cols_eda = ["commodity", "series_id", "adf_p_level", "adf_p_diff", "seasonal_strength_fs", "arch_lm_p", "ljungbox_p_lag12", "model_decision"]
+print("=== Hasil Uji Statistik EDA (Stasioneritas, Musiman Fs, Volatilitas) ===")
+display(eda[cols_eda].round(4))
+
+fig, ax = plt.subplots(figsize=(9, 4.2))
+eda_s = eda.sort_values("seasonal_strength_fs", ascending=True)
+bars = ax.barh(eda_s["commodity"], eda_s["seasonal_strength_fs"], color="#163A2A")
+ax.axvline(0.30, color="#DC2626", linestyle="--", linewidth=1.6, label="Ambang SARIMA (Fs = 0.30)")
+for b in bars:
+    w = b.get_width()
+    ax.text(w + 0.006, b.get_y() + b.get_height()/2, f"{w:.4f}", va="center", fontsize=9)
+ax.set_xlim(0, 0.36)
+ax.set_xlabel("Kekuatan Musiman (Fs)")
+ax.set_title("Kekuatan Musiman (Fs) 6 Komoditas Bulanan vs Ambang SARIMA (0.30)")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.show()"""),
+
+    code("""# Indeks Harga Relatif (Base 2015-01 = 100) dan Distribusi Log-Return Bulanan
+base_date = pd.Timestamp("2015-01-01")
+piv = prices.pivot(index="obs_date", columns="commodity", values="value").sort_index()
+base_vals = piv.loc[base_date]
+idx_df = (piv / base_vals) * 100.0
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4.8))
+
+for col in idx_df.columns:
+    axes[0].plot(idx_df.index, idx_df[col], label=col, linewidth=1.6)
+axes[0].axhline(100, color="#64748B", linestyle=":", linewidth=1)
+axes[0].set_title("Indeks Harga Relatif 6 Komoditas Bulanan (Base 2015-01 = 100)")
+axes[0].set_xlabel("Tahun")
+axes[0].set_ylabel("Indeks (2015-01 = 100)")
+axes[0].legend(fontsize=8, loc="upper left")
+
+log_ret = np.log(piv / piv.shift(1)).dropna()
+melted = log_ret.melt(var_name="Komoditas", value_name="Log-Return Bulanan")
+sns.boxplot(data=melted, y="Komoditas", x="Log-Return Bulanan", ax=axes[1], color="#84CC16")
+axes[1].axvline(0.25, color="#DC2626", linestyle="--", linewidth=1, label="|r_t| = 0.25 (lonjakan)")
+axes[1].axvline(-0.25, color="#DC2626", linestyle="--", linewidth=1)
+axes[1].set_title("Distribusi Log-Return Bulanan & Penanda Lonjakan Ekstrem")
+axes[1].legend(fontsize=8, loc="lower right")
+
 plt.tight_layout()
 plt.show()
-""")
 
-code("""
-# 2.2 Distribusi Daily Return & Outlier (Boxplot) + Korelasi dengan Kurs USD/IDR
-returns = piv.pct_change().dropna() * 100
-fx_s = fx_df.set_index("date")["fx_close"].sort_index().pct_change().dropna() * 100
-corr_df = returns.join(fx_s.rename("USD/IDR"), how="inner").corr()
+spikes = (log_ret.abs() > 0.25).sum()
+print("Jumlah bulan dengan lonjakan ekstrem (|log-return| > 0.25):")
+print(spikes.to_string())"""),
 
-fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-sns.boxplot(data=returns.clip(-15, 15), ax=axes[0], palette="Set2")
-axes[0].set_title("Distribusi Return Harian (%) — Clipped ±15% untuk Visualisasi")
-axes[0].set_ylabel("Daily Return (%)")
-axes[0].tick_params(axis="x", rotation=20)
+    code("""# EDA Perdagangan ASEAN (2008-2023) Tanpa Hitungan Ganda Intra-ASEAN
+asean_clean = asean[~asean["is_intra_asean"].astype(bool)].copy() if "is_intra_asean" in asean.columns else asean.copy()
+trend = asean_clean.groupby("year", as_index=False)[["export_usd_thousand", "import_usd_thousand"]].sum()
+trend["Ekspor ($B)"] = trend["export_usd_thousand"] / 1e6
+trend["Impor ($B)"] = trend["import_usd_thousand"] / 1e6
 
-sns.heatmap(corr_df, annot=True, fmt=".2f", cmap="coolwarm", center=0, ax=axes[1])
-axes[1].set_title("Korelasi Return Harian Antar Komoditas & Kurs USD/IDR")
-plt.tight_layout()
-plt.show()
-""")
-
-code("""
-# 2.3 EDA Ringkas Perdagangan Mineral & Batu Bara ASEAN (2008-2023)
-if not asean_df.empty:
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-    by_yr = asean_df.groupby("year")[["export_usd_thousand", "import_usd_thousand"]].sum() / 1e6
-    by_yr.plot(ax=axes[0], marker="o")
-    axes[0].set_title("Tren Ekspor vs Impor Mineral & Batu Bara ASEAN (Miliar USD)")
-    axes[0].set_ylabel("Miliar USD")
-    axes[0].legend(["Ekspor", "Impor"])
-
-    by_ctry = (asean_df.groupby("reporter_name")["trade_balance_usd_thousand"].sum() / 1e6).sort_values()
-    colors = ["#d62728" if v < 0 else "#2ca02c" for v in by_ctry.values]
-    by_ctry.plot(kind="barh", ax=axes[1], color=colors)
-    axes[1].set_title("Total Neraca Perdagangan Mineral & Batu Bara per Negara ASEAN ($B)")
-    axes[1].set_xlabel("Miliar USD")
-    plt.tight_layout()
-    plt.show()
-""")
-
-md("## 3. Data Preparation & Verifikasi Bebas Data Leakage")
-
-code("""
-gold_df = prices_df[prices_df["commodity"] == "Gold"][["date", "close"]].sort_values("date").reset_index(drop=True)
-fc_feat = build_forecast_features(gold_df, fx_df)
-clf_feat, feat_cols = build_classifier_dataset(gold_df, fx_df)
-
-# Verifikasi eksplisit: lag_1 di baris t HARUS sama persis dengan close di baris t-1 (tidak mengintip masa depan)
-merged_check = fc_feat[["date", "close", "lag_1"]].merge(
-    gold_df.assign(prev_close=gold_df["close"].shift(1))[["date", "prev_close"]],
-    on="date",
-    how="left",
+top_p = (
+    asean_clean.groupby("partner_name", as_index=False)["export_usd_thousand"]
+    .sum()
+    .sort_values("export_usd_thousand", ascending=False)
+    .head(10)
 )
-max_diff = (merged_check["lag_1"] - merged_check["prev_close"]).abs().max()
-assert max_diff < 1e-9, f"Leakage detected! diff={max_diff}"
-print(f"[PASS] Verifikasi anti-leakage lag_1 vs prev_close: max_diff = {max_diff:.2e}")
-print(f"Jumlah fitur forecasting : {fc_feat.shape[1] - 2}")
-print(f"Jumlah fitur classifier  : {len(feat_cols)} -> {feat_cols}")
-print(f"Distribusi target_up Gold: {clf_feat['target_up'].value_counts(normalize=True).round(3).to_dict()}")
-""")
+top_p["Ekspor ($B)"] = top_p["export_usd_thousand"] / 1e6
 
-md("""
-## 4. Evaluasi Forecasting (Chronological Rolling Cross-Validation)
+fig, axes = plt.subplots(1, 2, figsize=(14, 4.6))
+axes[0].plot(trend["year"], trend["Ekspor ($B)"], marker="o", label="Ekspor ($B)", color="#163A2A")
+axes[0].plot(trend["year"], trend["Impor ($B)"], marker="s", label="Impor ($B)", color="#64748B")
+axes[0].set_title("Tren Ekspor vs Impor ASEAN (Tanpa Intra-ASEAN, Miliar USD)")
+axes[0].set_xlabel("Tahun")
+axes[0].set_ylabel("Miliar USD")
+axes[0].legend()
 
-Perbandingan 6 model (`Naive`, `SARIMA`, `Prophet/Holt`, `RandomForest`, `XGBoost`, `LightGBM`) dengan metrik **MAE, RMSE, MAPE, dan MASE** pada 5 fold kronologis (masing-masing 14 hari perdagangan).
-""")
-
-code("""
-print("=== Rata-rata Metrik Forecasting Lintas 5 Komoditas ===")
-agg_fc = metrics_df.groupby("model", as_index=False)[["MAE", "RMSE", "MAPE", "MASE"]].mean().sort_values("MASE")
-display(agg_fc.round(4))
-
-print("\\n=== Model Terbaik per Komoditas (RMSE Terendah) ===")
-best_fc = metrics_df.sort_values("RMSE").groupby("commodity", as_index=False).first()
-display(best_fc[["commodity", "model", "MAE", "RMSE", "MAPE", "MASE"]])
-
-fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-sns.barplot(data=metrics_df, x="commodity", y="MASE", hue="model", ax=axes[0])
-axes[0].set_title("Perbandingan MASE per Komoditas & Model (Lebih Kecil Lebih Baik)")
-axes[0].axhline(1.0, color="black", linestyle="--", linewidth=1, label="Baseline Scale")
-axes[0].tick_params(axis="x", rotation=15)
-
-# Plot Forecast 14 Hari ke depan untuk Gold (Model Terbaik vs Naive)
-hist_g = gold_df.tail(90)
-fc_g = forecasts_df[forecasts_df["commodity"] == "Gold"]
-axes[1].plot(hist_g["date"], hist_g["close"], label="Aktual (90 Hari Terakhir)", color="#1f77b4", linewidth=2)
-for m in ["Naive", "SARIMA", "XGBoost", "LightGBM"]:
-    sub_m = fc_g[fc_g["model"] == m]
-    if not sub_m.empty:
-        axes[1].plot(sub_m["date"], sub_m["yhat"], "--o", markersize=3, label=f"Forecast: {m}")
-axes[1].set_title("Forecast 14 Hari Perdagangan — Gold (GC=F)")
-axes[1].set_ylabel("USD/oz")
-axes[1].legend()
+top_p_s = top_p.sort_values("Ekspor ($B)")
+axes[1].barh(top_p_s["partner_name"], top_p_s["Ekspor ($B)"], color="#163A2A")
+axes[1].set_title("Top 10 Mitra Tujuan Ekspor ASEAN (2008–2023)")
+axes[1].set_xlabel("Total Ekspor (Miliar USD)")
 plt.tight_layout()
-plt.show()
-""")
+plt.show()"""),
 
-md("""
-## 5. Direction Classifier (Prediksi Arah Harga Besok: Naik=1 vs Turun=0)
+    md("## 3. Data Preparation & Verifikasi Bebas Data Leakage\nSeluruh fitur lag dan statistik bergulir di `src/monthly/features.py` digeser mundur dengan `shift(1)` agar informasi masa depan tidak masuk ke data latih."),
 
-Menggunakan split **80% data lama (Train) / 20% data terbaru (Test)** tanpa pengacakan, membandingkan model materi kuliah (`LogisticRegression`, `DecisionTree`, `RandomForest`, `GradientBoosting`) dan model di luar materi (`XGBoost`).
-""")
+    code("""from src.monthly.features import make_monthly_frame, add_lag_features, regime_labels
 
-code("""
-print("=== Rata-rata Metrik Direction Classifier Lintas 5 Komoditas (Test Set) ===")
-agg_clf = clf_df.groupby("model", as_index=False)[["accuracy", "precision", "recall", "f1", "roc_auc", "train_accuracy"]].mean()
-agg_clf["overfit_gap"] = (agg_clf["train_accuracy"] - agg_clf["accuracy"]).round(4)
-display(agg_clf.sort_values("f1", ascending=False).round(4))
+coal_frame = make_monthly_frame(prices, "PCOALAUUSDM")
+feat_df = add_lag_features(coal_frame)
+reg_df = regime_labels(coal_frame)
 
-# Visualisasi Confusion Matrix (Gold - Model F1 Tertinggi) & Train vs Test Accuracy
-gold_clf = clf_df[clf_df["commodity"] == "Gold"].sort_values("f1", ascending=False).reset_index(drop=True)
-best_row = gold_clf.iloc[0]
-cm = np.array(json.loads(best_row["confusion_matrix"]))
+print("Kolom fitur bebas leakage:", list(feat_df.columns))
+print("\\nContoh 5 baris terakhir fitur (PCOALAUUSDM):")
+display(feat_df.tail(5).round(4))
 
-fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-sns.heatmap(
-    cm, annot=True, fmt="d", cmap="Blues",
-    xticklabels=["Pred: Turun (0)", "Pred: Naik (1)"],
-    yticklabels=["Aktual: Turun (0)", "Aktual: Naik (1)"],
-    ax=axes[0],
+# Verifikasi sederhana: lag_y_1 pada baris t harus sama persis dengan harga y pada baris t-1
+valid_idx = feat_df["lag_y_1"].dropna().index
+check_shift = np.allclose(feat_df.loc[valid_idx, "lag_y_1"], feat_df["y"].shift(1).loc[valid_idx])
+print(f"Verifikasi lag_y_1 == y_{{t-1}} (bebas leakage): {check_shift}")
+print("Distribusi target regime_high (PCOALAUUSDM):", reg_df["regime_high"].dropna().value_counts().to_dict())"""),
+
+    md("## 4. Evaluasi Peramalan Rolling-Origin (Horizon 1, 3, 6 Bulan)"),
+
+    code("""metrics = pd.read_csv("data/cache/metrics_monthly.csv")
+summary_fc = (
+    metrics.groupby(["model", "horizon"], as_index=False)
+    .agg(
+        mae_ratio_mean=("mae_ratio_mean", "mean"),
+        win_rate_vs_naive=("win_rate_vs_naive", "mean"),
+        coverage_95=("coverage_95", "mean"),
+    )
+    .sort_values(["model", "horizon"])
 )
-axes[0].set_title(f"Confusion Matrix — Gold ({best_row['model']})")
+print("=== Rata-rata Evaluasi Rolling-Origin Lintas 6 Komoditas ===")
+display(summary_fc.round(4))
 
-melt_acc = gold_clf.melt(id_vars="model", value_vars=["train_accuracy", "accuracy"], var_name="Split", value_name="Accuracy")
-melt_acc["Split"] = melt_acc["Split"].map({"train_accuracy": "Train", "accuracy": "Test"})
-sns.barplot(data=melt_acc, x="model", y="Accuracy", hue="Split", ax=axes[1], palette="Set1")
-axes[1].set_title("Cek Overfitting: Train vs Test Accuracy (Gold)")
-axes[1].set_ylim(0, 1.0)
-axes[1].tick_params(axis="x", rotation=15)
+fig, ax = plt.subplots(figsize=(9.5, 4.6))
+plot_m = summary_fc[summary_fc["model"] != "Naive"]
+sns.barplot(data=plot_m, x="horizon", y="mae_ratio_mean", hue="model", ax=ax)
+ax.axhline(1.0, color="#DC2626", linestyle="--", linewidth=1.5, label="Baseline Naive (1.00)")
+ax.set_title("Rata-rata Rasio MAE terhadap Naive per Horizon (Lebih Rendah = Lebih Baik)")
+ax.set_xlabel("Horizon Peramalan (Bulan)")
+ax.set_ylabel("Rasio MAE / Naive")
+ax.legend(title="Model", bbox_to_anchor=(1.02, 1), loc="upper left")
 plt.tight_layout()
-plt.show()
-""")
+plt.show()"""),
 
-code("""
-# Top 12 Feature Importance (Rata-rata Lintas Komoditas - Random Forest)
-top_fi = fi_df.groupby("feature", as_index=False)["importance"].mean().sort_values("importance", ascending=False).head(12)
-fig, ax = plt.subplots(figsize=(10, 5))
-sns.barplot(data=top_fi, x="importance", y="feature", palette="viridis", ax=ax)
-ax.set_title("Top 12 Feature Importance (Direction Classifier — Random Forest)")
+    code("""# Visualisasi Proyeksi Live (1-6 Bulan) dengan Pita Interval OOS 95%
+flog = pd.read_csv("data/cache/forecast_log.csv", parse_dates=["target_date", "data_vintage"])
+live = flog[flog["kind"] == "live"].copy()
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+for ax, (sid, label) in zip(axes, [("PCOALAUUSDM", "Batu bara Australia (ARIMA)"), ("PPOILUSDM", "Minyak sawit (ARIMA)")]):
+    hist = prices[prices["series_id"] == sid].sort_values("obs_date").tail(36)
+    sub = live[(live["series_id"] == sid) & (live["model"] == "ARIMA")]
+    latest_v = sub["data_vintage"].max()
+    sub = sub[sub["data_vintage"] == latest_v].sort_values("horizon")
+
+    ax.plot(hist["obs_date"], hist["value"], label="Aktual (36 bln)", color="#163A2A", linewidth=1.8)
+    ax.plot(sub["target_date"], sub["yhat"], label="Forecast ARIMA", color="#84CC16", marker="o", linewidth=2)
+    ax.fill_between(sub["target_date"], sub["lower"], sub["upper"], color="#84CC16", alpha=0.22, label="Interval OOS 95%")
+    ax.set_title(f"{label} — Vintage {latest_v.strftime('%Y-%m-%d')}")
+    ax.set_xlabel("Tanggal")
+    ax.set_ylabel("Harga (USD)")
+    ax.legend(fontsize=8)
+
 plt.tight_layout()
-plt.show()
-""")
+plt.show()"""),
 
-md("""
-## 6. Kesimpulan & Keterkaitan dengan Materi Kuliah (CRISP-DM)
+    md("## 5. Evaluasi Klasifikasi Regime Volatilitas (Split Kronologis 80/20)"),
 
-1. **Konsistensi Pipeline (*Single Source of Truth*)**: Seluruh proses di notebook ini memanggil modul `src/` yang sama dengan `pipeline/run_daily.py` (GitHub Actions) dan Dashboard Streamlit (`app/`).
-2. **Temuan Ilmiah Forecasting**: Pada data harga komoditas harian yang mendekati *random walk*, model baseline (`Naive`) dan statistik (`SARIMA`) sering kali sangat kompetitif bahkan mengungguli model tree/boosting yang lebih kompleks. Hal ini konsisten dengan *Efficient Market Hypothesis* (EMH) dan menjadi temuan analitis yang penting.
-3. **Direction Classifier & Overfitting**: Dengan split kronologis 80/20 yang bebas leakage, akurasi prediksi arah harian komoditas berada di kisaran ~50–55% (realistis untuk pasar finansial). Grafik Train vs Test memperlihatkan perbedaan kecenderungan overfitting antar model (tree lebih mudah overfit di data latih dibanding Logistic Regression yang lebih stabil).
-4. **Deployment**: Dashboard Streamlit dapat dijalankan lokal (`streamlit run app/Home.py`) maupun di-deploy ke Streamlit Community Cloud, dengan dukungan update data otomatis harian via GitHub Actions dan penyimpanan opsional ke Neon Postgres.
-""")
+    code("""reg_m = pd.read_csv("data/cache/regime_metrics.csv")
+reg_summary = (
+    reg_m.groupby("model", as_index=False)[["auc", "balanced_accuracy"]]
+    .mean()
+    .sort_values("auc", ascending=False)
+)
+print("=== Rata-rata Metrik Klasifikasi Regime Volatilitas Lintas 6 Komoditas ===")
+display(reg_summary.round(4))
 
-nb["cells"] = cells
-with open(NB_PATH, "w", encoding="utf-8") as f:
-    nbf.write(nb, f)
-print(f"Notebook written to: {NB_PATH} ({len(cells)} cells)")
+best_per_c = (
+    reg_m[reg_m["model"] != "BaselineMajority"]
+    .sort_values("balanced_accuracy", ascending=False)
+    .groupby("commodity", as_index=False)
+    .first()[["commodity", "model", "auc", "balanced_accuracy"]]
+    .sort_values("balanced_accuracy", ascending=False)
+)
+print("\\n=== Model Terbaik per Komoditas ===")
+display(best_per_c.round(4))
+
+fig, ax = plt.subplots(figsize=(9, 4.4))
+reg_plot = reg_summary.melt(id_vars="model", value_vars=["auc", "balanced_accuracy"], var_name="Metrik", value_name="Skor")
+sns.barplot(data=reg_plot, x="model", y="Skor", hue="Metrik", ax=ax, palette=["#163A2A", "#84CC16"])
+ax.axhline(0.50, color="#DC2626", linestyle="--", linewidth=1.2, label="Acak / Baseline (0.50)")
+ax.set_ylim(0, 1.0)
+ax.set_title("Perbandingan ROC-AUC & Balanced Accuracy Klasifikasi Regime Volatilitas")
+ax.set_xlabel("Model")
+ax.set_ylabel("Skor")
+ax.tick_params(axis="x", rotation=15)
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.show()"""),
+
+    code("""# Interpretabilitas Fitur: Rata-rata Koefisien Absolut Logistic Regression
+coefs = pd.read_csv("data/cache/regime_lr_coefs.csv")
+top_c = (
+    coefs.assign(abs_coef=coefs["coef"].abs())
+    .groupby("feature", as_index=False)["abs_coef"]
+    .mean()
+    .sort_values("abs_coef", ascending=True)
+    .tail(10)
+)
+
+fig, ax = plt.subplots(figsize=(8.5, 4.2))
+ax.barh(top_c["feature"], top_c["abs_coef"], color="#163A2A")
+ax.set_title("Top 10 Fitur Terpenting pada Klasifikasi Regime Volatilitas (|Koefisien| LR)")
+ax.set_xlabel("Rata-rata |Koefisien| Lintas 6 Komoditas")
+plt.tight_layout()
+plt.show()"""),
+
+    md("""## 6. Kesimpulan
+1. Keenam komoditas bulanan FRED/IMF (2000–2026) memiliki kekuatan musiman $F_s < 0{,}30$, sehingga pemodelan deret waktu memakai **ARIMA**.
+2. Pada evaluasi *rolling-origin*, **ARIMA** paling stabil dan unggul tipis atas Naive pada horizon 1 bulan (rasio MAE `0,9924`; *win-rate* `59,72%`) dan 3 bulan (rasio MAE `0,9694`; *win-rate* `56,94%`).
+3. Klasifikasi **regime volatilitas** jauh lebih informatif daripada menebak arah harga harian: **Random Forest** meraih rata-rata ROC-AUC `0,8075` dan Balanced Accuracy `0,6872`.
+4. Analisis perdagangan ASEAN mengeluarkan `4.870` baris intra-ASEAN untuk menghindari penghitungan ganda."""),
+]
+
+nb = {
+    "cells": cells,
+    "metadata": {
+        "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+        "language_info": {"name": "python", "version": "3.11"},
+    },
+    "nbformat": 4,
+    "nbformat_minor": 5,
+}
+
+OUT.parent.mkdir(parents=True, exist_ok=True)
+OUT.write_text(json.dumps(nb, indent=2, ensure_ascii=False), encoding="utf-8")
+print(f"Wrote {OUT} ({len(cells)} cells)")

@@ -9,10 +9,10 @@ import streamlit as st
 
 from src.config import COMMODITIES_MONTHLY
 from app._loader import get_monthly_table
-from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_sidebar_status, style_plotly
+from app._theme import CHART_PALETTE, TOKENS, apply_theme, render_paginated_table, render_sidebar_status, style_plotly
 from src.monthly_analytics import latest_regime, drawdown_pct, rolling_volatility, regime_from_expanding_median
 
-st.set_page_config(page_title="Stratum - Risiko & Regime", page_icon="S", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Stratum - Risiko & Regime", page_icon="S", layout="wide", initial_sidebar_state="auto")
 apply_theme(
     title="Risiko & Regime Volatilitas",
     subtitle="Regime volatilitas bulanan, volatilitas rolling, drawdown, dan konteks harga IDR. Dihitung transparan dari data harga.",
@@ -30,10 +30,10 @@ if prices.empty:
     st.stop()
 
 render_sidebar_status("Risiko", f"{prices['series_id'].nunique()} seri | data bulanan")
-if not fresh.empty:
-    st.caption("Umur data per seri: " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
-
-name = st.selectbox("Pilih komoditas", list(COMMODITIES_MONTHLY.keys()))
+with st.container(border=True):
+    name = st.selectbox("Pilih komoditas", list(COMMODITIES_MONTHLY.keys()))
+    if not fresh.empty:
+        st.caption("Umur data per seri: " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
 meta = COMMODITIES_MONTHLY[name]
 sid = meta["series_id"]
 
@@ -91,9 +91,9 @@ with colB:
     st.plotly_chart(fig_d, use_container_width=True)
 
 st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Regime Table</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Tabel Regime Bulanan (terbaru)</div></div>', unsafe_allow_html=True)
-show = sub[["obs_date","value","vol_6m","regime","drawdown_pct"]].tail(24).copy()
+show = sub[["obs_date","value","vol_6m","regime","drawdown_pct"]].sort_values("obs_date", ascending=False).copy()
 show["obs_date"] = show["obs_date"].dt.date
-st.dataframe(show, use_container_width=True, hide_index=True)
+render_paginated_table(show, key_prefix=f"reg_hist_{sid}", page_size=10)
 
 st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Evaluation</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Evaluasi Klasifikasi Regime (B2)</div></div>', unsafe_allow_html=True)
 if regime_metrics.empty:
@@ -104,7 +104,7 @@ else:
         st.info("Belum ada metrik regime untuk seri ini.")
     else:
         showm = [c for c in ['model','auc','balanced_accuracy','n_train','n_test','positive_rate_test','run_date'] if c in rm.columns]
-        st.dataframe(rm[showm].sort_values(['balanced_accuracy','auc'], ascending=False), use_container_width=True, hide_index=True)
+        render_paginated_table(rm[showm].sort_values(['balanced_accuracy','auc'], ascending=False), key_prefix=f"reg_eval_{sid}", page_size=10)
         # show baseline comparison note
         base = rm[rm['model']=='BaselineMajority']
         lr = rm[rm['model']=='LogisticRegression']

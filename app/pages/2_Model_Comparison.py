@@ -7,9 +7,9 @@ import streamlit as st
 
 from src.config import COMMODITIES_MONTHLY
 from app._loader import get_monthly_table, get_forecast_log
-from app._theme import CHART_PALETTE, apply_theme, render_sidebar_status, style_plotly
+from app._theme import CHART_PALETTE, apply_theme, render_paginated_table, render_sidebar_status, style_plotly
 
-st.set_page_config(page_title="Stratum - Akurasi Model", page_icon="S", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Stratum - Akurasi Model", page_icon="S", layout="wide", initial_sidebar_state="auto")
 apply_theme(
     title="Akurasi Model (vs Naive)",
     subtitle="Perbandingan performa model bulanan dari hasil evaluasi rolling-origin (B2). Tanpa training di halaman ini.",
@@ -24,7 +24,8 @@ fresh = get_monthly_table("data_freshness")
 
 render_sidebar_status("Akurasi", f"metrics_monthly: {len(metrics)} baris | backtest: {len(fc_back)} baris")
 if not fresh.empty:
-    st.caption("Umur data per seri: " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
+    with st.container(border=True):
+        st.caption("Umur data per seri: " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
 
 name_map = {v['series_id']: k for k,v in COMMODITIES_MONTHLY.items()}
 
@@ -39,7 +40,11 @@ else:
     hsel = st.multiselect("Horizon (bulan)", sorted(m['horizon'].unique().tolist()) if 'horizon' in m.columns else [1,3,6], default=[1,3,6])
     mf = m[m['horizon'].isin(hsel)] if hsel and 'horizon' in m.columns else m
     show_cols = [c for c in ["commodity","model","horizon","mae_ratio_mean","mae_ratio_std","win_rate_vs_naive","coverage_95","n","mae_mean"] if c in mf.columns]
-    st.dataframe(mf[show_cols].sort_values([c for c in ['commodity','horizon','mae_ratio_mean'] if c in show_cols]), use_container_width=True, hide_index=True)
+    render_paginated_table(
+        mf[show_cols].sort_values([c for c in ['commodity','horizon','mae_ratio_mean'] if c in show_cols]),
+        key_prefix="acc_metrics",
+        page_size=10,
+    )
     st.caption("Interpretasi: rasio MAE < 1 berarti lebih baik dari Naive. Win-rate = proporsi origin di mana model lebih baik dari Naive. Coverage 95% = proporsi aktual y masuk interval (nominal 95%; bila jauh dari 95% berarti interval belum terkalibrasi).")
     if "mae_ratio_mean" in mf.columns:
         fig = px.bar(mf.sort_values(["commodity","horizon","mae_ratio_mean"]), x="model", y="mae_ratio_mean", color="commodity",
@@ -67,8 +72,11 @@ else:
     else:
         realized["abs_error"] = (realized["yhat"] - realized["value"]).abs()
         realized["pct_error"] = ((realized["yhat"] - realized["value"]).abs() / realized["value"].abs()) * 100
-        st.dataframe(realized[["commodity","model","horizon","target_date","yhat","value","abs_error","pct_error"]].sort_values("target_date", ascending=False),
-                     use_container_width=True, hide_index=True)
+        render_paginated_table(
+            realized[["commodity","model","horizon","target_date","yhat","value","abs_error","pct_error"]].sort_values("target_date", ascending=False),
+            key_prefix="acc_live",
+            page_size=10,
+        )
 
 st.markdown('<div class="ds-panel" style="padding:0.75rem 1rem; margin-bottom:0.45rem;"><div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Historical</div><div style="font-size:1rem;font-weight:800;color:#183B2A;">Backtest (Historis)</div></div>', unsafe_allow_html=True)
 st.caption("Label jelas: ini hasil backtest/CV historis (kind=backtest), bukan track record live.")
@@ -77,4 +85,4 @@ if fc_back.empty:
 else:
     b = fc_back.copy()
     b['commodity'] = b['series_id'].map(name_map).fillna(b['series_id'])
-    st.dataframe(b.head(300), use_container_width=True, hide_index=True)
+    render_paginated_table(b, key_prefix="acc_backtest", page_size=10)
