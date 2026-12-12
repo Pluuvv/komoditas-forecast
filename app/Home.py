@@ -87,7 +87,7 @@ k2.markdown(
 k3.markdown(
     f"""
     <div class="ds-kpi-white">
-        <div class="k-lbl"><span>Evaluasi B2</span><span class="ds-kpi-icon" style="background:#EEF2F6;color:#0D2922;">{icon_svg("check-circle", 14, "#0D2922")}</span></div>
+        <div class="k-lbl"><span>Evaluasi Model</span><span class="ds-kpi-icon" style="background:#EEF2F6;color:#0D2922;">{icon_svg("check-circle", 14, "#0D2922")}</span></div>
         <div class="k-val">{n_met_rows}</div>
         <div class="k-sub">Metrik rolling-origin (6 seri)</div>
     </div>
@@ -99,7 +99,7 @@ k4.markdown(
     <div class="ds-kpi-white">
         <div class="k-lbl"><span>Kurs USD/IDR</span><span class="ds-kpi-icon" style="background:#F3FBEA;color:#4D7C2F;">{icon_svg("globe", 14, "#4D7C2F")}</span></div>
         <div class="k-val">{html.escape(latest_fx)}</div>
-        <div class="k-sub">Konteks tampilan (bukan prediktor)</div>
+        <div class="k-sub">IDR per 1 USD (konteks kurs)</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -115,22 +115,15 @@ with st.container(border=True):
         tf = st.radio("Rentang indeks", ["1Y", "3Y", "5Y", "10Y", "ALL"], index=2, horizontal=True)
 
 df = prices.copy()
-fx_note = None
 if currency == "IDR":
     if fx.empty:
-        fx_note = "Kurs USD/IDR bulanan tidak tersedia; menampilkan USD."
         currency = "USD"
+        df["display_value"] = df["value"]
     else:
         df = df.merge(fx[["obs_date", "fx_mean"]], on="obs_date", how="left")
-        missing_fx = int(df["fx_mean"].isna().sum())
         df["display_value"] = df["value"] * df["fx_mean"]
-        if missing_fx > 0:
-            fx_note = f"{missing_fx} baris tanpa kurs USD/IDR (nilai IDR kosong pada baris tersebut). Kurs adalah konteks, bukan prediktor."
 else:
     df["display_value"] = df["value"]
-
-if fx_note:
-    st.info(fx_note)
 
 def _fmt_pct(v):
     if v is None:
@@ -150,7 +143,7 @@ with col_chart:
         "Trend Index",
         "Indeks Harga (Base = 100)",
         "Pergerakan relatif antar komoditas pada rentang waktu yang sama.",
-        view_type="GRID VIEW",
+        view_type="Tren Waktu",
         icon_name="trending-up",
     )
     tf_offsets = {"1Y": pd.DateOffset(years=1), "3Y": pd.DateOffset(years=3), "5Y": pd.DateOffset(years=5), "10Y": pd.DateOffset(years=10)}
@@ -175,7 +168,7 @@ with col_chart:
         fig.update_layout(legend_title_text="Komoditas", yaxis_title="Indeks (Base=100)", xaxis_title=None)
         fig.update_traces(mode="lines", line=dict(width=2.6), hovertemplate="%{fullData.name}<br>%{x|%b %Y}: %{y:.2f}<extra></extra>")
         fig.update_yaxes(ticksuffix="")
-        style_plotly(fig, height=560)
+        style_plotly(fig, height=562)
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
 with col_list:
@@ -183,18 +176,19 @@ with col_list:
         "Watchlist",
         "Harga Komoditas",
         "Ringkasan harga terakhir, perubahan, dan regime.",
-        view_type="STACKED TILES",
+        view_type="6 Komoditas",
         icon_name="layers",
     )
+    watch_cards_html = []
     for name in commodities:
         meta = COMMODITIES_MONTHLY[name]
         sub = df[df["commodity"] == name].sort_values("obs_date")
         if sub.empty:
-            st.markdown(f'<div class="ds-panel" style="padding:0.65rem 0.85rem;margin-bottom:0.45rem;"><div class="ds-panel-hdr"><span>{html.escape(name)}</span></div><div class="ds-watch-sub">Data tidak tersedia</div></div>', unsafe_allow_html=True)
+            watch_cards_html.append(f'<div class="ds-panel" style="margin:0;padding:0.72rem 0.95rem;"><div class="ds-panel-hdr"><span>{html.escape(name)}</span></div><div class="ds-watch-sub">Data tidak tersedia</div></div>')
             continue
         valid = sub.dropna(subset=["display_value"])
         if valid.empty:
-            st.markdown(f'<div class="ds-panel" style="padding:0.65rem 0.85rem;margin-bottom:0.45rem;"><div class="ds-panel-hdr"><span>{html.escape(name)}</span></div><div class="ds-watch-sub">Tidak ada nilai tampil (cek kurs USD/IDR).</div></div>', unsafe_allow_html=True)
+            watch_cards_html.append(f'<div class="ds-panel" style="margin:0;padding:0.72rem 0.95rem;"><div class="ds-panel-hdr"><span>{html.escape(name)}</span></div><div class="ds-watch-sub">Tidak ada nilai tampil (cek kurs USD/IDR).</div></div>')
             continue
         last = valid.iloc[-1]
         last_val = float(last["display_value"])
@@ -210,28 +204,22 @@ with col_list:
         badge_bg = "#F3FBEA" if regime == "Rendah" else ("#FEF2F2" if regime == "Tinggi" else "#F3F4F6")
         badge_bd = "rgba(132,204,22,0.35)" if regime == "Rendah" else ("rgba(239,68,68,0.25)" if regime == "Tinggi" else "rgba(17,17,17,0.08)")
         val_txt = f"{last_val:,.2f}"
-        st.markdown(
-            f"""
-        <div class="ds-panel" style="margin-bottom:0.48rem; padding:0.7rem 0.9rem;">
-            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center;">
-                <div>
-                    <div style="font-size:0.9rem;font-weight:700;color:#12382E;line-height:1.2;">{html.escape(name)}</div>
-                    <div style="font-size:0.68rem;color:#64748B;margin-top:0.1rem;">{html.escape(meta['basket'])} · {html.escape(age)}</div>
-                </div>
-                <div style="text-align:right;">
-                    <div style="font-size:1.08rem;font-weight:800;color:#12382E;font-variant-numeric:tabular-nums;line-height:1.15;">{val_txt} <span style="font-size:0.68rem;font-weight:600;color:#64748B;">{html.escape(unit)}</span></div>
-                </div>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-top:0.45rem;padding-top:0.42rem;border-top:1px solid rgba(15,23,42,0.06);">
-                <div style="display:flex;gap:0.8rem;font-size:0.74rem;">
-                    <span><b style="color:#64748B;">{_delta}1M:</b> {_fmt_pct(pct1)}</span>
-                    <span><b style="color:#64748B;">{_delta}3M:</b> {_fmt_pct(pct3)}</span>
-                </div>
-                <span style="font-size:0.66rem;font-weight:600;padding:0.14rem 0.48rem;border-radius:999px;background:{badge_bg};border:1px solid {badge_bd};color:#374151;white-space:nowrap;">Regime: {html.escape(str(regime))}</span>
-            </div>
-        </div>
-        """,
-            unsafe_allow_html=True,
+        card_html = (
+            f'<div class="ds-panel" style="margin:0;padding:0.72rem 0.95rem;height:89px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;">'
+            f'<div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center;">'
+            f'<div><div style="font-size:0.88rem;font-weight:700;color:#12382E;line-height:1.15;">{html.escape(name)}</div>'
+            f'<div style="font-size:0.67rem;color:#64748B;margin-top:0.08rem;">{html.escape(meta["basket"])} · {html.escape(age)}</div></div>'
+            f'<div style="text-align:right;"><div style="font-size:1.04rem;font-weight:800;color:#12382E;font-variant-numeric:tabular-nums;line-height:1.15;">{val_txt} '
+            f'<span style="font-size:0.66rem;font-weight:600;color:#64748B;">{html.escape(unit)}</span></div></div></div>'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding-top:0.35rem;border-top:1px solid rgba(15,23,42,0.06);">'
+            f'<div style="display:flex;gap:0.75rem;font-size:0.72rem;">'
+            f'<span><b style="color:#64748B;">{_delta}1M:</b> {_fmt_pct(pct1)}</span>'
+            f'<span><b style="color:#64748B;">{_delta}3M:</b> {_fmt_pct(pct3)}</span></div>'
+            f'<span style="font-size:0.65rem;font-weight:600;padding:0.12rem 0.45rem;border-radius:999px;background:{badge_bg};border:1px solid {badge_bd};color:#374151;white-space:nowrap;">Regime: {html.escape(str(regime))}</span>'
+            f'</div></div>'
         )
-
-st.caption("Catatan: Halaman ini hanya membaca tabel hasil pipeline/cache (tanpa melatih model). USD/IDR dipakai sebagai konteks tampilan, bukan prediktor.")
+        watch_cards_html.append(card_html)
+    st.markdown(
+        f'<div style="display:flex;flex-direction:column;gap:10px;">{"".join(watch_cards_html)}</div>',
+        unsafe_allow_html=True,
+    )

@@ -35,8 +35,6 @@ with st.container(border=True):
     yr_min, yr_max = int(df["year"].min()), int(df["year"].max())
     sel_years = c3.slider("Rentang tahun", yr_min, yr_max, (yr_min, yr_max))
     exclude_intra = c4.checkbox("Tanpa intra-ASEAN (default)", value=True)
-    if not fresh.empty:
-        st.caption("Umur data komoditas (B1): " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
 
 f = df[(df["year"] >= sel_years[0]) & (df["year"] <= sel_years[1])].copy()
 if sel_country != "Semua ASEAN":
@@ -44,21 +42,18 @@ if sel_country != "Semua ASEAN":
 if sel_cat != "Semua Kategori":
     f = f[f["product_code"] == sel_cat]
 if exclude_intra and "is_intra_asean" in f.columns:
-    before = len(f)
     f = f[f["is_intra_asean"] != 1]
-    st.caption(f"Filter intra-ASEAN aktif: {before-len(f):,} baris intra-ASEAN dikeluarkan (menghindari double counting karena arus intra dicatat dua sisi).")
 
 # KPI
 render_section_header(
     "Trade Snapshot",
     "Ringkasan Perdagangan",
     "Nilai dalam miliar USD (konversi dari ribu USD pada sumber).",
-    view_type="KPI TILES",
+    view_type="KPI Utama",
     icon_name="layers",
 )
 k1, k2, k3, k4 = st.columns(4)
 # values are in thousand USD (per brief) -> billion USD by /1e6
-unit_note = "Satuan sumber: ribu USD (USD thousand) sesuai kolom aseanstats.csv."
 total_exp = f["export_usd_thousand"].sum() / 1e6
 total_imp = f["import_usd_thousand"].sum() / 1e6
 net_bal = total_exp - total_imp
@@ -67,7 +62,6 @@ k2.metric("Total ekspor", f"${total_exp:,.2f}B")
 k3.metric("Total impor", f"${total_imp:,.2f}B")
 net_str = f"-${abs(net_bal):,.2f}B" if net_bal < 0 else f"+${net_bal:,.2f}B"
 k4.metric("Neraca", net_str)
-st.caption(unit_note)
 
 col_a, col_b = st.columns(2, gap="large")
 with col_a:
@@ -92,7 +86,7 @@ render_section_header(
     "Trade Balance",
     "Neraca Perdagangan per Negara Pelapor",
     "Perbandingan surplus dan defisit per negara ASEAN pada filter terpilih.",
-    view_type="GRID VIEW",
+    view_type="Perbandingan",
     icon_name="grid",
 )
 by_country = f.groupby("reporter_name", as_index=False)["trade_balance_usd_thousand"].sum()
@@ -107,10 +101,9 @@ render_section_header(
     "Decomposition",
     "Dekomposisi Harga vs Volume (khusus Fuels)",
     "Indeks harga proxy 50:50 Brent & Batu bara beserta sensitivitas 30:70 dan 70:30.",
-    view_type="GRID & TABLE VIEW",
+    view_type="Tren & Detail",
     icon_name="trending-up",
 )
-st.caption("Dibatasi hanya kategori Fuels. Sawit, gandum, kedelai **tidak** diklaim terhubung ke data aseanstats.csv ini (kategori HS berbeda).")
 fuels = df.copy()
 if exclude_intra and "is_intra_asean" in fuels.columns:
     fuels = fuels[fuels["is_intra_asean"] != 1]
@@ -156,18 +149,8 @@ else:
                 fig_d.update_layout(title="Dekomposisi Fuels: Nilai = Harga x Volume (proxy, base=100)", xaxis_title="Tahun", yaxis_title="Indeks (base=100)")
                 style_plotly(fig_d, height=420)
                 st.plotly_chart(fig_d, use_container_width=True)
-                st.caption(price_note)
                 render_paginated_table(
                     merged[["year","value_usd_thousand","value_index","idx_50_50","volume_proxy_50_50","volume_proxy_30_70","volume_proxy_70_30"]].sort_values("year", ascending=False),
                     key_prefix="asean_fuels",
                     page_size=8,
                 )
-
-with st.container(border=True):
-    st.markdown('<div style="font-size:0.68rem;font-weight:700;color:#4D7C2F;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.1rem;">Notes</div><div style="font-size:1rem;font-weight:800;color:#12382E;margin-bottom:0.35rem;">Catatan Asumsi</div>', unsafe_allow_html=True)
-    st.markdown(
-        "- Toggle **Tanpa intra-ASEAN** default ON untuk menghindari hitung dobel (arus intra dicatat dari dua sisi pelapor/mitra).\n"
-        "- Dekomposisi Fuels memakai proxy indeks harga (Brent + batu bara) dan proxy volume = nilai / harga; ini pendekatan indikatif, bukan pengukuran volume fisik.\n"
-        "- Sawit, gandum, kedelai **tidak** didekomposisi dengan data ini karena tidak ada kategori HS yang padan di `aseanstats.csv`.\n"
-        "- Satuan nilai dagang: **USD ribu (thousand USD)** sesuai kolom sumber."
-    )

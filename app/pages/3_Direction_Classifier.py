@@ -36,8 +36,6 @@ if prices.empty:
 render_sidebar_status("Risiko", f"{prices['series_id'].nunique()} seri | data bulanan")
 with st.container(border=True):
     name = st.selectbox("Pilih komoditas", list(COMMODITIES_MONTHLY.keys()))
-    if not fresh.empty:
-        st.caption("Umur data per seri: " + ", ".join([f"{r.commodity} ({int(r.age_days)} hari)" for r in fresh.itertuples()]))
 meta = COMMODITIES_MONTHLY[name]
 sid = meta["series_id"]
 
@@ -60,13 +58,11 @@ c3.metric("Drawdown dari puncak", f"{current_dd:+.2f}%" if current_dd is not Non
 last_price = float(sub["value"].iloc[-1])
 c4.metric("Harga terakhir (USD)", f"{last_price:,.2f} {meta['unit']}")
 
-st.info("Regime ditentukan dengan aturan transparan (B2): **Tinggi** jika volatilitas rolling 6 bulan (std log-return) > median ekspanding historis (min. 60 bulan). Ini dihitung dari data harga; bukan klaim kausal.")
-
 render_section_header(
     "Context",
     "Harga dalam IDR (konteks)",
-    "Kurs dipakai hanya untuk konteks tampilan rupiah, bukan prediktor.",
-    view_type="GRID VIEW",
+    "Konversi historis harga seri terpilih ke mata uang IDR.",
+    view_type="Tren Waktu",
     icon_name="trending-up",
 )
 if fx.empty:
@@ -75,9 +71,6 @@ else:
     fx2 = fx[["obs_date","fx_mean"]].copy(); fx2["obs_date"] = pd.to_datetime(fx2["obs_date"])
     idr = sub.merge(fx2, on="obs_date", how="left")
     idr["value_idr"] = idr["value"] * idr["fx_mean"]
-    missing = int(idr["fx_mean"].isna().sum())
-    if missing > 0:
-        st.caption(f"Catatan: {missing} bulan tanpa kurs USD/IDR. Kurs dipakai hanya untuk konteks tampilan, bukan prediktor.")
     fig_idr = go.Figure()
     fig_idr.add_trace(go.Scatter(x=idr["obs_date"], y=idr["value_idr"], mode="lines", name="Harga (IDR)", line=dict(color=TOKENS["primary_dark"], width=2)))
     style_plotly(fig_idr, height=320)
@@ -104,7 +97,7 @@ render_section_header(
     "Regime Table",
     "Tabel Regime Bulanan (terbaru)",
     "Riwayat volatilitas rolling 6M, label regime, dan drawdown.",
-    view_type="TABLE VIEW",
+    view_type="Detail Data",
     icon_name="table",
 )
 show = sub[["obs_date","value","vol_6m","regime","drawdown_pct"]].sort_values("obs_date", ascending=False).copy()
@@ -113,9 +106,9 @@ render_paginated_table(show, key_prefix=f"reg_hist_{sid}", page_size=10)
 
 render_section_header(
     "Evaluation",
-    "Evaluasi Klasifikasi Regime (B2)",
+    "Evaluasi Klasifikasi Regime",
     "Ranking menggunakan ROC-AUC dan Balanced Accuracy pada split kronologis.",
-    view_type="TABLE VIEW",
+    view_type="Audit Model",
     icon_name="shield",
 )
 if regime_metrics.empty:
@@ -127,22 +120,12 @@ else:
     else:
         showm = [c for c in ['model','auc','balanced_accuracy','n_train','n_test','positive_rate_test','run_date'] if c in rm.columns]
         render_paginated_table(rm[showm].sort_values(['balanced_accuracy','auc'], ascending=False), key_prefix=f"reg_eval_{sid}", page_size=10)
-        # show baseline comparison note
-        base = rm[rm['model']=='BaselineMajority']
-        lr = rm[rm['model']=='LogisticRegression']
-        if not base.empty and not lr.empty:
-            bacc = float(base['balanced_accuracy'].iloc[0]); lacc = float(lr['balanced_accuracy'].iloc[0])
-            if lacc <= bacc + 0.01:
-                st.warning(f"Logistic Regression ({lacc:.3f}) tidak jauh di atas baseline mayoritas ({bacc:.3f}) pada split kronologis ini. Interpretasi harus hati-hati (bukan bukti prediktif kuat).")
-            else:
-                st.success(f"Logistic Regression ({lacc:.3f}) di atas baseline mayoritas ({bacc:.3f}) pada split kronologis ini (bukti terbatas pada split ini).")
-        st.caption("Metrik: AUC dan balanced accuracy (bukan akurasi biasa) sesuai B2. Split kronologis, tanpa shuffle.")
 
 render_section_header(
     "Interpretation",
     "Koefisien Logistic Regression (arah pengaruh)",
     "Arah asosiasi fitur lag/rolling terhadap peluang regime Tinggi.",
-    view_type="GRID VIEW",
+    view_type="Interpretasi",
     icon_name="activity",
 )
 if regime_coefs.empty:
@@ -157,4 +140,3 @@ else:
                       color_continuous_scale=['#DC2626','#E5E7EB','#0F5B2E'])
         style_plotly(figc, height=420)
         st.plotly_chart(figc, use_container_width=True)
-        st.caption("Koefisien bersifat asosiasi pada fitur lag/rolling; bukan hubungan kausal.")

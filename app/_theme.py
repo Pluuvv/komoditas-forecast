@@ -214,31 +214,31 @@ section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page
 }
 .ds-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: #84CC16; box-shadow: 0 0 0 3px rgba(132,204,22,0.16); }
 
-/* Dark Featured KPI Card (Matches Sidebar #0D2922) */
+/* Dark Featured KPI Card (Matches Sidebar #0D2922 — Tier 1 Focal Point) */
 .ds-kpi-featured {
     background: linear-gradient(155deg, #0D2922 0%, #12382E 100%);
     color: #FFFFFF;
     border-radius: 16px;
-    padding: 1.05rem 1.2rem;
+    padding: 1.1rem 1.25rem;
     box-shadow: 0 10px 24px rgba(13, 41, 34, 0.20);
     height: 100%;
 }
-.ds-kpi-featured .k-lbl { font-size: 0.76rem; font-weight: 600; color: #C5D9D1; display: flex; justify-content: space-between; align-items: center; }
-.ds-kpi-featured .k-val { font-size: 1.65rem; font-weight: 800; color: #FFFFFF; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
-.ds-kpi-featured .k-sub { font-size: 0.72rem; color: #B4F04B; margin-top: 0.35rem; font-weight: 600; }
+.ds-kpi-featured .k-lbl { font-size: 0.74rem; font-weight: 600; color: #C5D9D1; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.04em; }
+.ds-kpi-featured .k-val { font-size: 1.85rem; font-weight: 800; color: #FFFFFF; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -0.02em; }
+.ds-kpi-featured .k-sub { font-size: 0.72rem; color: #B4F04B; margin-top: 0.4rem; font-weight: 600; }
 
 .ds-kpi-white {
     background: #FFFFFF;
     color: #111111;
     border: 1px solid rgba(15, 23, 42, 0.06);
     border-radius: 16px;
-    padding: 1.05rem 1.2rem;
+    padding: 1.1rem 1.25rem;
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
     height: 100%;
 }
-.ds-kpi-white .k-lbl { font-size: 0.76rem; font-weight: 600; color: #64748B; display: flex; justify-content: space-between; align-items: center; }
-.ds-kpi-white .k-val { font-size: 1.65rem; font-weight: 800; color: #111111; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
-.ds-kpi-white .k-sub { font-size: 0.72rem; color: #64748B; margin-top: 0.35rem; }
+.ds-kpi-white .k-lbl { font-size: 0.74rem; font-weight: 600; color: #64748B; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.04em; }
+.ds-kpi-white .k-val { font-size: 1.75rem; font-weight: 800; color: #111111; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -0.02em; }
+.ds-kpi-white .k-sub { font-size: 0.72rem; color: #64748B; margin-top: 0.4rem; }
 .ds-kpi-icon { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 800; }
 
 /* Native Streamlit container(border=True) in Streamlit 1.68+ styled as crisp white web card */
@@ -504,14 +504,21 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
 .ds-tbl tbody tr:hover {
     background: #F3FBEA;
 }
+[data-testid="stElementContainer"],
+[data-testid="stFullScreenFrame"],
+.stPrintGraphic {
+    overflow: visible !important;
+    height: auto !important;
+}
 .stPlotlyChart {
     background: #FFFFFF !important;
     border: 1px solid rgba(15, 23, 42, 0.07);
     border-radius: 18px;
-    padding: 0.75rem 0.9rem 0.95rem 0.9rem;
+    padding: 0.65rem 0.85rem 0.75rem 0.85rem;
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
     width: 100% !important;
     max-width: 100% !important;
+    height: auto !important;
     overflow: visible !important;
     box-sizing: border-box !important;
 }
@@ -551,6 +558,160 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
     -webkit-backdrop-filter: blur(12px);
 }
 
+/* Outer Container + Inner Symmetrical Clickable Cards (Tentang / About) */
+.ds-acc-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.65rem 1.85rem;
+    background: rgba(255, 255, 255, 0.50);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    border-radius: 22px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045);
+    width: 100%;
+    box-sizing: border-box;
+}
+details.ds-acc-card {
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 15px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+    overflow: hidden;
+    margin: 0;
+}
+details.ds-acc-card:hover {
+    border-color: rgba(15, 91, 46, 0.24);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+details.ds-acc-card[open] {
+    border-color: rgba(132, 204, 22, 0.58);
+    box-shadow: 0 10px 24px rgba(15, 91, 46, 0.08);
+}
+summary.ds-acc-summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 1.05rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    user-select: none;
+    transition: background-color 0.18s ease;
+}
+summary.ds-acc-summary::-webkit-details-marker {
+    display: none;
+}
+summary.ds-acc-summary:hover {
+    background: #F8FAF7;
+}
+details.ds-acc-card[open] > summary.ds-acc-summary {
+    background: #F5FAEE;
+    border-bottom: 1px solid rgba(132, 204, 22, 0.25);
+}
+.ds-acc-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex: 1 1 280px;
+    min-width: 0;
+}
+.ds-acc-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: #F3FBEA;
+    border: 1px solid rgba(132, 204, 22, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.ds-acc-eyebrow {
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: #4D7C2F;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 0.12rem;
+}
+.ds-acc-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #12382E;
+    line-height: 1.25;
+}
+.ds-acc-sub {
+    font-size: 0.78rem;
+    color: #64748B;
+    margin-top: 0.14rem;
+    line-height: 1.35;
+}
+.ds-acc-right {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-shrink: 0;
+}
+.ds-acc-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #12382E;
+    background: #F1F5F9;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    padding: 0.22rem 0.58rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.ds-acc-chevron {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #F8FAFC;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+details.ds-acc-card[open] .ds-acc-chevron {
+    transform: rotate(180deg);
+    background: #B4F04B;
+    border-color: #84CC16;
+}
+.ds-acc-body {
+    padding: 0.95rem 1.2rem 1.15rem 1.2rem;
+    font-size: 0.86rem;
+    line-height: 1.65;
+    color: #334155;
+    background: #FFFFFF;
+}
+@keyframes dsAccSlide {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+details.ds-acc-card[open] .ds-acc-body {
+    animation: dsAccSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ds-acc-body ul {
+    margin: 0.4rem 0 0 0;
+    padding-left: 1.2rem;
+}
+.ds-acc-body li {
+    margin-bottom: 0.38rem;
+}
+.ds-acc-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    background: #F1F5F9;
+    color: #0F5B2E;
+    padding: 0.1rem 0.38rem;
+    border-radius: 6px;
+}
+
 @media (max-width: 960px) {
     .ds-web-nav-wrap { position: static; padding: 0.65rem 0.8rem; }
     .ds-web-nav-wrap [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
@@ -558,9 +719,13 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
     .ds-nav-right [data-testid="stColumn"] { flex: 1 1 auto !important; min-width: fit-content !important; }
     .ds-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .block-container { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
+    .ds-acc-stack { padding: 1.05rem; gap: 0.8rem; border-radius: 18px; }
+    summary.ds-acc-summary { padding: 0.9rem 1rem; }
 }
 @media (max-width: 540px) {
     .ds-kpi-row { grid-template-columns: 1fr; }
+    .ds-acc-stack { padding: 0.85rem; gap: 0.7rem; }
+    .ds-acc-right { width: 100%; justify-content: flex-end; }
 }
 </style>
 """
@@ -592,6 +757,7 @@ def _nav_pages() -> list[list[tuple[str, str]]]:
             ("pages/2_Model_Comparison.py", "Akurasi Model"),
             ("pages/3_Direction_Classifier.py", "Risiko & Regime"),
             ("pages/4_ASEANstats.py", "ASEAN & Komoditas"),
+            ("pages/5_Tentang.py", "Tentang"),
         ]]
 
     # Entrypoint is a file inside pages/ (direct run). Sibling pages are relative.
@@ -602,12 +768,14 @@ def _nav_pages() -> list[list[tuple[str, str]]]:
         ("2_Model_Comparison.py", "Akurasi Model"),
         ("3_Direction_Classifier.py", "Risiko & Regime"),
         ("4_ASEANstats.py", "ASEAN & Komoditas"),
+        ("5_Tentang.py", "Tentang"),
     ], [
         ("Home.py", "Home"),
         ("pages/1_Forecast.py", "Forecast"),
         ("pages/2_Model_Comparison.py", "Akurasi Model"),
         ("pages/3_Direction_Classifier.py", "Risiko & Regime"),
         ("pages/4_ASEANstats.py", "ASEAN & Komoditas"),
+        ("pages/5_Tentang.py", "Tentang"),
     ]]
 
 
@@ -622,6 +790,10 @@ _LUCIDE_PATHS = {
     "arrow-up-right": '<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>',
     "arrow-down-right": '<line x1="7" y1="7" x2="17" y2="17"/><polyline points="17 7 17 17 7 17"/>',
     "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    "info": '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    "chevron-down": '<polyline points="6 9 12 15 18 9"/>',
+    "database": '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+    "cpu": '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
 }
 
 
@@ -640,10 +812,10 @@ def render_section_header(
     eyebrow: str,
     title: str,
     subtitle: str | None = None,
-    view_type: str = "GRID VIEW",
+    view_type: str = "",
     icon_name: str = "grid",
 ) -> None:
-    """Render standardized 3-tier section header following Grid/Table/KPI hierarchy."""
+    """Render standardized 3-tier section header (FanRuan visual hierarchy)."""
     sub_html = f'<div class="ds-section-sub">{html.escape(subtitle)}</div>' if subtitle else ""
     badge_html = (
         f'<span class="ds-layer-badge">{icon_svg(icon_name, 13, "#12382E")}'
@@ -661,6 +833,40 @@ def render_section_header(
     )
 
 
+def render_accordion_cards(cards: list[dict]) -> None:
+    """Render clickable accordion cards with CSS expand animation inside one container.
+
+    Each item expects keys: eyebrow, title, subtitle, tag, icon, body_html, and optional open (bool).
+    """
+    blocks = []
+    chevron = icon_svg("chevron-down", 15, "#12382E")
+    for item in cards:
+        is_open = " open" if item.get("open") else ""
+        ic_svg = icon_svg(item.get("icon", "info"), 18, "#0F5B2E")
+        eyebrow = html.escape(str(item.get("eyebrow", "")))
+        title = html.escape(str(item.get("title", "")))
+        sub = html.escape(str(item.get("subtitle", "")))
+        tag = html.escape(str(item.get("tag", "")))
+        body_html = str(item.get("body_html", ""))
+        tag_html = f'<span class="ds-acc-tag">{tag}</span>' if tag else ""
+        card_html = (
+            f'<details class="ds-acc-card"{is_open}>'
+            f'<summary class="ds-acc-summary">'
+            f'<div class="ds-acc-left">'
+            f'<div class="ds-acc-icon">{ic_svg}</div>'
+            f'<div><div class="ds-acc-eyebrow">{eyebrow}</div>'
+            f'<div class="ds-acc-title">{title}</div>'
+            f'<div class="ds-acc-sub">{sub}</div></div>'
+            f'</div>'
+            f'<div class="ds-acc-right">{tag_html}<span class="ds-acc-chevron">{chevron}</span></div>'
+            f'</summary>'
+            f'<div class="ds-acc-body">{body_html}</div>'
+            f'</details>'
+        )
+        blocks.append(card_html)
+    st.markdown(f'<div class="ds-acc-stack">{"".join(blocks)}</div>', unsafe_allow_html=True)
+
+
 def render_nav() -> None:
     """Render vertical navigation inside the dark left sidebar using Material vector icons."""
     candidates = _nav_pages()
@@ -671,6 +877,7 @@ def render_nav() -> None:
         ":material/analytics:",
         ":material/shield:",
         ":material/public:",
+        ":material/info:",
     ]
     for (path, label), icon in zip(pages, material_icons):
         try:
@@ -827,7 +1034,7 @@ def style_plotly(fig, height: int | None = None):
         hoverlabel=dict(bgcolor="#0D2922", font_color="#F8FAF7", font_size=12, bordercolor="#0D2922"),
     )
     if height is not None:
-        layout_kwargs["height"] = max(height, 380) + 28
+        layout_kwargs["height"] = height
     fig.update_layout(**layout_kwargs)
     fig.update_xaxes(
         automargin=True,
