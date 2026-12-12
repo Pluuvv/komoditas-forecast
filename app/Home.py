@@ -132,59 +132,75 @@ else:
 if fx_note:
     st.info(fx_note)
 
-render_section_header(
-    "Trend Index",
-    "Indeks Harga (Base = 100)",
-    "Bandingkan pergerakan relatif antar komoditas pada rentang waktu yang sama.",
-    view_type="GRID VIEW",
-    icon_name="trending-up",
-)
-tf_offsets = {"1Y": pd.DateOffset(years=1), "3Y": pd.DateOffset(years=3), "5Y": pd.DateOffset(years=5), "10Y": pd.DateOffset(years=10)}
-max_dt = df["obs_date"].max()
-cutoff = df["obs_date"].min() if tf == "ALL" else max(df["obs_date"].min(), max_dt - tf_offsets[tf])
-filtered = df[df["obs_date"] >= cutoff].copy()
-if currency == "IDR":
-    filtered = filtered.dropna(subset=["display_value"])
-if filtered.empty:
-    st.info("Tidak ada data untuk rentang/filter ini.")
-else:
-    filtered = filtered.sort_values(["commodity","obs_date"])
-    filtered["indexed"] = filtered.groupby("commodity")["display_value"].transform(lambda s: (s / s.iloc[0]) * 100.0)
-    fig = px.line(filtered, x="obs_date", y="indexed", color="commodity", color_discrete_sequence=CHART_PALETTE,
-                  labels={"obs_date":"Tanggal","indexed":"Indeks (Base=100)","commodity":"Komoditas"})
-    fig.update_layout(legend_title_text="Komoditas", yaxis_title="Indeks (Base=100)", xaxis_title=None)
-    fig.update_traces(mode="lines", line=dict(width=2.6), hovertemplate="%{fullData.name}<br>%{x|%b %Y}: %{y:.2f}<extra></extra>")
-    fig.update_yaxes(ticksuffix="")
-    style_plotly(fig, height=390)
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
-
-
 def _fmt_pct(v):
     if v is None:
         return '<span class="ds-watch-sub">-</span>'
     cls = "ds-up" if v >= 0 else "ds-down"
-    svg = icon_svg("arrow-up-right", 13, "#166534") if v >= 0 else icon_svg("arrow-down-right", 13, "#B91C1C")
+    svg = icon_svg("arrow-up-right", 12, "#166534") if v >= 0 else icon_svg("arrow-down-right", 12, "#B91C1C")
     return f'<span class="{cls}">{svg} {v:+.2f}%</span>'
+
 
 _delta = "\u0394"
 commodities = list(COMMODITIES_MONTHLY.keys())
-cols = st.columns(3)
-for i, name in enumerate(commodities):
-    meta = COMMODITIES_MONTHLY[name]
-    sub = df[df["commodity"] == name].sort_values("obs_date")
-    with cols[i % 3]:
+
+col_chart, col_list = st.columns([1.9, 1.15], gap="large")
+
+with col_chart:
+    render_section_header(
+        "Trend Index",
+        "Indeks Harga (Base = 100)",
+        "Pergerakan relatif antar komoditas pada rentang waktu yang sama.",
+        view_type="GRID VIEW",
+        icon_name="trending-up",
+    )
+    tf_offsets = {"1Y": pd.DateOffset(years=1), "3Y": pd.DateOffset(years=3), "5Y": pd.DateOffset(years=5), "10Y": pd.DateOffset(years=10)}
+    max_dt = df["obs_date"].max()
+    cutoff = df["obs_date"].min() if tf == "ALL" else max(df["obs_date"].min(), max_dt - tf_offsets[tf])
+    filtered = df[df["obs_date"] >= cutoff].copy()
+    if currency == "IDR":
+        filtered = filtered.dropna(subset=["display_value"])
+    if filtered.empty:
+        st.info("Tidak ada data untuk rentang/filter ini.")
+    else:
+        filtered = filtered.sort_values(["commodity", "obs_date"])
+        filtered["indexed"] = filtered.groupby("commodity")["display_value"].transform(lambda s: (s / s.iloc[0]) * 100.0)
+        fig = px.line(
+            filtered,
+            x="obs_date",
+            y="indexed",
+            color="commodity",
+            color_discrete_sequence=CHART_PALETTE,
+            labels={"obs_date": "Tanggal", "indexed": "Indeks (Base=100)", "commodity": "Komoditas"},
+        )
+        fig.update_layout(legend_title_text="Komoditas", yaxis_title="Indeks (Base=100)", xaxis_title=None)
+        fig.update_traces(mode="lines", line=dict(width=2.6), hovertemplate="%{fullData.name}<br>%{x|%b %Y}: %{y:.2f}<extra></extra>")
+        fig.update_yaxes(ticksuffix="")
+        style_plotly(fig, height=560)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
+with col_list:
+    render_section_header(
+        "Watchlist",
+        "Harga Komoditas",
+        "Ringkasan harga terakhir, perubahan, dan regime.",
+        view_type="STACKED TILES",
+        icon_name="layers",
+    )
+    for name in commodities:
+        meta = COMMODITIES_MONTHLY[name]
+        sub = df[df["commodity"] == name].sort_values("obs_date")
         if sub.empty:
-            st.markdown(f'<div class="ds-panel"><div class="ds-panel-hdr"><span>{html.escape(name)}</span></div><div class="ds-watch-sub">Data tidak tersedia</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="ds-panel" style="padding:0.65rem 0.85rem;margin-bottom:0.45rem;"><div class="ds-panel-hdr"><span>{html.escape(name)}</span></div><div class="ds-watch-sub">Data tidak tersedia</div></div>', unsafe_allow_html=True)
             continue
         valid = sub.dropna(subset=["display_value"])
         if valid.empty:
-            st.markdown(f'<div class="ds-panel"><div class="ds-panel-hdr"><span>{html.escape(name)}</span></div><div class="ds-watch-sub">Tidak ada nilai tampil (cek kurs USD/IDR).</div></div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="ds-panel" style="padding:0.65rem 0.85rem;margin-bottom:0.45rem;"><div class="ds-panel-hdr"><span>{html.escape(name)}</span></div><div class="ds-watch-sub">Tidak ada nilai tampil (cek kurs USD/IDR).</div></div>', unsafe_allow_html=True)
             continue
         last = valid.iloc[-1]
         last_val = float(last["display_value"])
         pct1 = pct_change_n(sub["display_value"], 1)
         pct3 = pct_change_n(sub["display_value"], 3)
-        reg = latest_regime(sub[["obs_date","value"]].rename(columns={"obs_date":"obs_date","value":"value"}), value_col="value")
+        reg = latest_regime(sub[["obs_date", "value"]].rename(columns={"obs_date": "obs_date", "value": "value"}), value_col="value")
         regime = reg.get("regime") or "N/A"
         age = "-"
         fr = fresh[fresh["series_id"] == meta["series_id"]] if not fresh.empty else pd.DataFrame()
@@ -196,63 +212,26 @@ for i, name in enumerate(commodities):
         val_txt = f"{last_val:,.2f}"
         st.markdown(
             f"""
-        <div class="ds-panel" style="margin-bottom:0.5rem; padding:0.85rem 0.95rem;">
-            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:flex-start;margin-bottom:0.5rem;">
+        <div class="ds-panel" style="margin-bottom:0.48rem; padding:0.7rem 0.9rem;">
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center;">
                 <div>
-                    <div style="font-size:0.95rem;font-weight:700;color:#183B2A;line-height:1.2;">{html.escape(name)}</div>
-                    <div style="font-size:0.7rem;color:#6B7280;margin-top:0.15rem;">{html.escape(meta['basket'])}</div>
+                    <div style="font-size:0.9rem;font-weight:700;color:#12382E;line-height:1.2;">{html.escape(name)}</div>
+                    <div style="font-size:0.68rem;color:#64748B;margin-top:0.1rem;">{html.escape(meta['basket'])} · {html.escape(age)}</div>
                 </div>
-                <span style="font-size:0.68rem;padding:0.16rem 0.5rem;border-radius:999px;background:{badge_bg};border:1px solid {badge_bd};color:#374151;white-space:nowrap;">Regime: {html.escape(str(regime))}</span>
+                <div style="text-align:right;">
+                    <div style="font-size:1.08rem;font-weight:800;color:#12382E;font-variant-numeric:tabular-nums;line-height:1.15;">{val_txt} <span style="font-size:0.68rem;font-weight:600;color:#64748B;">{html.escape(unit)}</span></div>
+                </div>
             </div>
-            <div style="display:flex;align-items:baseline;gap:0.35rem;margin-bottom:0.55rem;">
-                <div style="font-size:1.45rem;font-weight:800;color:#163A2A;font-variant-numeric:tabular-nums;line-height:1;">{val_txt}</div>
-                <div style="font-size:0.76rem;color:#64748B;font-weight:600;">{html.escape(unit)}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-top:0.45rem;padding-top:0.42rem;border-top:1px solid rgba(15,23,42,0.06);">
+                <div style="display:flex;gap:0.8rem;font-size:0.74rem;">
+                    <span><b style="color:#64748B;">{_delta}1M:</b> {_fmt_pct(pct1)}</span>
+                    <span><b style="color:#64748B;">{_delta}3M:</b> {_fmt_pct(pct3)}</span>
+                </div>
+                <span style="font-size:0.66rem;font-weight:600;padding:0.14rem 0.48rem;border-radius:999px;background:{badge_bg};border:1px solid {badge_bd};color:#374151;white-space:nowrap;">Regime: {html.escape(str(regime))}</span>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;padding-top:0.55rem;border-top:1px solid rgba(17,17,17,0.07);">
-                <div><div style="font-size:0.64rem;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;font-weight:700;margin-bottom:0.12rem;">{_delta}1M</div><div>{_fmt_pct(pct1)}</div></div>
-                <div><div style="font-size:0.64rem;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;font-weight:700;margin-bottom:0.12rem;">{_delta}3M</div><div>{_fmt_pct(pct3)}</div></div>
-            </div>
-            <div style="margin-top:0.5rem;font-size:0.68rem;color:#7B8794;">Umur data: {html.escape(age)}</div>
         </div>
         """,
             unsafe_allow_html=True,
         )
-
-render_section_header(
-    "Modules",
-    "Ringkasan Modul",
-    "Masuk ke detail forecast, akurasi model, risiko/regime, dan konteks ASEAN.",
-    view_type="KPI TILES",
-    icon_name="layers",
-)
-c1,c2,c3,c4 = st.columns(4)
-n_fc = len(fc_log) if not fc_log.empty else 0
-n_live_series = fc_log["series_id"].nunique() if not fc_log.empty and "series_id" in fc_log.columns else 0
-n_met = len(metrics) if not metrics.empty else 0
-n_met_series = metrics["series_id"].nunique() if not metrics.empty and "series_id" in metrics.columns else 0
-acc_main = f"{n_met} metrik" if n_met > 0 else "Belum tersedia"
-acc_sub = f"{n_met_series} seri dievaluasi (rolling-origin)" if n_met > 0 else "Backtest/evaluasi bulanan belum dihitung di workspace ini"
-cards = [
-    ("Forecast", "Proyeksi 1-6 bulan (live)", f"{n_fc} baris", f"{n_live_series} seri punya forecast live", "pages/1_Forecast.py", "Buka Forecast \u2192"),
-    ("Akurasi Model", "MAE ratio vs Naive (B2)", acc_main, acc_sub, "pages/2_Model_Comparison.py", "Buka Akurasi \u2192"),
-    ("Risiko & Regime", "Volatilitas & drawdown", "Tersedia", "Dihitung dari harga bulanan (transparan)", "pages/3_Direction_Classifier.py", "Buka Risiko \u2192"),
-    ("ASEAN & Komoditas", "Perdagangan ASEAN", "2008-2023", "Sumber: aseanstats.csv (10 negara, dimuat di halaman ASEAN)", "pages/4_ASEANstats.py", "Buka ASEAN \u2192"),
-]
-for col,(title,badge,main,sub,link,label) in zip([c1,c2,c3,c4], cards):
-    with col:
-        st.markdown(
-            f"""
-        <div class="ds-panel" style="margin-bottom:0.35rem; min-height:132px; padding:0.85rem 0.95rem; background:linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(247,251,242,0.68) 100%);">
-            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center;margin-bottom:0.45rem;">
-                <span style="font-size:0.8rem;font-weight:700;color:#1F5C37;">{html.escape(title)}</span>
-                <span style="font-size:0.66rem;font-weight:700;padding:0.14rem 0.5rem;border-radius:999px;background:rgba(180,240,75,0.28);color:#365314;border:1px solid rgba(132,204,22,0.35);">{html.escape(badge)}</span>
-            </div>
-            <div style="font-size:1.05rem;font-weight:800;color:#183B2A;margin-bottom:0.2rem;line-height:1.25;">{html.escape(main)}</div>
-            <div style="font-size:0.76rem;color:#64748B;line-height:1.45;">{html.escape(sub)}</div>
-        </div>
-        """,
-            unsafe_allow_html=True,
-        )
-        st.page_link(link, label=label, use_container_width=True)
 
 st.caption("Catatan: Halaman ini hanya membaca tabel hasil pipeline/cache (tanpa melatih model). USD/IDR dipakai sebagai konteks tampilan, bukan prediktor.")
