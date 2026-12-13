@@ -27,7 +27,7 @@ def code(text: str) -> dict:
 cells = [
     md("""# Stratum: Forecasting Harga Komoditas Bulanan, Klasifikasi Regime Volatilitas, dan Perdagangan ASEAN (CRISP-DM)
 
-Notebook ini disusun untuk Google Colab dan lingkungan lokal, selaras dengan pipeline bulanan Stratum (`branch: upgrade-ui-fix`):
+Notebook ini disusun untuk Google Colab dan lingkungan lokal, selaras dengan pipeline bulanan Stratum (`branch: main`):
 - **6 Komoditas Bulanan FRED/IMF (2000–2026):** Batu bara Australia (`PCOALAUUSDM`), Minyak sawit (`PPOILUSDM`), Nikel (`PNICKUSDM`), Minyak Brent (`POILBREUSDM`), Gandum (`PWHEAMTUSDM`), dan Kedelai (`PSOYBUSDM`).
 - **Kurs USD/IDR Bulanan:** `IDR=X` (konteks tampilan, bukan prediktor).
 - **Perdagangan ASEAN (2008–2023):** World Bank WITS + OWID bebas hitungan ganda intra-ASEAN.
@@ -41,7 +41,7 @@ if "google.colab" in sys.modules:
     repo_dir = Path("/content/komoditas-forecast")
     if not repo_dir.exists():
         subprocess.run(
-            ["git", "clone", "-b", "upgrade-ui-fix", "https://github.com/Pluuvv/komoditas-forecast.git", str(repo_dir)],
+            ["git", "clone", "-b", "main", "https://github.com/Pluuvv/komoditas-forecast.git", str(repo_dir)],
             check=True,
         )
     os.chdir(repo_dir)
@@ -187,6 +187,8 @@ print("Distribusi target regime_high (PCOALAUUSDM):", reg_df["regime_high"].drop
     md("## 4. Evaluasi Peramalan Rolling-Origin (Horizon 1, 3, 6 Bulan)"),
 
     code("""metrics = pd.read_csv("data/cache/metrics_monthly.csv")
+# Gunakan hanya run evaluasi terbaru agar gambar konsisten dengan artefak live.
+metrics = metrics[metrics["run_date"] == metrics["run_date"].max()]
 summary_fc = (
     metrics.groupby(["model", "horizon"], as_index=False)
     .agg(
@@ -210,7 +212,7 @@ ax.legend(title="Model", bbox_to_anchor=(1.02, 1), loc="upper left")
 plt.tight_layout()
 plt.show()"""),
 
-    code("""# Visualisasi Proyeksi Live (1-6 Bulan) dengan Pita Interval OOS 95%
+    code("""# Visualisasi Proyeksi Live (1-6 Bulan) dengan Pita Interval 95% (nominal)
 flog = pd.read_csv("data/cache/forecast_log.csv", parse_dates=["target_date", "data_vintage"])
 live = flog[flog["kind"] == "live"].copy()
 
@@ -223,7 +225,7 @@ for ax, (sid, label) in zip(axes, [("PCOALAUUSDM", "Batu bara Australia (ARIMA)"
 
     ax.plot(hist["obs_date"], hist["value"], label="Aktual (36 bln)", color="#163A2A", linewidth=1.8)
     ax.plot(sub["target_date"], sub["yhat"], label="Forecast ARIMA", color="#84CC16", marker="o", linewidth=2)
-    ax.fill_between(sub["target_date"], sub["lower"], sub["upper"], color="#84CC16", alpha=0.22, label="Interval OOS 95%")
+    ax.fill_between(sub["target_date"], sub["lower"], sub["upper"], color="#84CC16", alpha=0.22, label="Interval 95%")
     ax.set_title(f"{label} — Vintage {latest_v.strftime('%Y-%m-%d')}")
     ax.set_xlabel("Tanggal")
     ax.set_ylabel("Harga (USD)")
@@ -235,6 +237,8 @@ plt.show()"""),
     md("## 5. Evaluasi Klasifikasi Regime Volatilitas (Split Kronologis 80/20)"),
 
     code("""reg_m = pd.read_csv("data/cache/regime_metrics.csv")
+# Gunakan hanya run evaluasi terbaru agar gambar konsisten dengan artefak live.
+reg_m = reg_m[reg_m["run_date"] == reg_m["run_date"].max()]
 reg_summary = (
     reg_m.groupby("model", as_index=False)[["auc", "balanced_accuracy"]]
     .mean()
@@ -268,6 +272,8 @@ plt.show()"""),
 
     code("""# Interpretabilitas Fitur: Rata-rata Koefisien Absolut Logistic Regression
 coefs = pd.read_csv("data/cache/regime_lr_coefs.csv")
+# Gunakan hanya run evaluasi terbaru agar gambar konsisten dengan artefak live.
+coefs = coefs[coefs["run_date"] == coefs["run_date"].max()]
 top_c = (
     coefs.assign(abs_coef=coefs["coef"].abs())
     .groupby("feature", as_index=False)["abs_coef"]
