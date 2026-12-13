@@ -99,26 +99,31 @@ with hero_right:
     )
     st.markdown(kpi_html, unsafe_allow_html=True)
 
-col_a, col_b = st.columns(2, gap="small")
-with col_a:
-    trend = f.groupby("year", as_index=False)[["export_usd_thousand", "import_usd_thousand"]].sum()
-    trend["Ekspor ($B)"] = trend["export_usd_thousand"] / 1e6
-    trend["Impor ($B)"] = trend["import_usd_thousand"] / 1e6
-    fig_tr = px.line(trend, x="year", y=["Ekspor ($B)", "Impor ($B)"], markers=True, color_discrete_sequence=[TOKENS["primary_dark"], TOKENS["neutral"]])
-    style_plotly(fig_tr, height=360)
-    fig_tr.update_layout(xaxis_title=None, yaxis_title="Miliar USD", margin=dict(l=30, r=18, t=14, b=46))
-    with st.container(border=True):
-        render_card_header("Trade Trend", "Tren Ekspor vs Impor (Miliar USD)", view_type="Tren Waktu", icon_name="trending-up")
-        st.plotly_chart(fig_tr, use_container_width=True, config={"displayModeBar": False})
+trend = f.groupby("year", as_index=False)[["export_usd_thousand", "import_usd_thousand"]].sum()
+trend["Ekspor ($B)"] = trend["export_usd_thousand"] / 1e6
+trend["Impor ($B)"] = trend["import_usd_thousand"] / 1e6
+fig_tr = px.line(trend, x="year", y=["Ekspor ($B)", "Impor ($B)"], markers=True, title="Tren Ekspor vs Impor (Miliar USD)", color_discrete_sequence=[TOKENS["primary_dark"], TOKENS["neutral"]])
+style_plotly(fig_tr, height=360)
+fig_tr.update_layout(xaxis_title=None, yaxis_title="Miliar USD")
 
-with col_b:
-    top_partners = f.groupby("partner_name", as_index=False)["export_usd_thousand"].sum().sort_values("export_usd_thousand", ascending=False).head(10)
-    top_partners["Ekspor ($B)"] = top_partners["export_usd_thousand"] / 1e6
-    fig_p = px.bar(top_partners.sort_values("Ekspor ($B)"), x="Ekspor ($B)", y="partner_name", orientation="h", color_discrete_sequence=[TOKENS["primary_dark"]])
-    style_plotly(fig_p, height=360)
-    fig_p.update_layout(yaxis_title=None, margin=dict(l=30, r=18, t=14, b=36))
-    with st.container(border=True):
-        render_card_header("Top Partners", "Top 10 Mitra Tujuan Ekspor", view_type="Peringkat", icon_name="globe")
+top_partners = f.groupby("partner_name", as_index=False)["export_usd_thousand"].sum().sort_values("export_usd_thousand", ascending=False).head(10)
+top_partners["Ekspor ($B)"] = top_partners["export_usd_thousand"] / 1e6
+fig_p = px.bar(top_partners.sort_values("Ekspor ($B)"), x="Ekspor ($B)", y="partner_name", orientation="h", title="Top 10 Mitra Tujuan Ekspor", color_discrete_sequence=[TOKENS["primary_dark"]])
+style_plotly(fig_p, height=360)
+fig_p.update_layout(yaxis_title=None)
+
+with st.container(border=True):
+    render_card_header(
+        "Perdagangan ASEAN",
+        "Tren Ekspor-Impor & Top 10 Mitra Tujuan",
+        "Ringkasan arus ekspor dan impor tahunan serta 10 negara mitra tujuan utama pada filter aktif.",
+        view_type="Tren & Peringkat",
+        icon_name="trending-up",
+    )
+    col_a, col_b = st.columns(2, gap="small")
+    with col_a:
+        st.plotly_chart(fig_tr, use_container_width=True, config={"displayModeBar": False})
+    with col_b:
         st.plotly_chart(fig_p, use_container_width=True, config={"displayModeBar": False})
 
 by_country = f.groupby("reporter_name", as_index=False)["trade_balance_usd_thousand"].sum()

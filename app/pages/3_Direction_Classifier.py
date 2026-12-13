@@ -106,75 +106,71 @@ with hero_right:
     )
     st.markdown(kpi_html, unsafe_allow_html=True)
 
-# Row 2: Cross-Commodity Correlation Matrix + IDR Context side-by-side
-col_corr, col_idr = st.columns([1.05, 1.15], gap="small")
+# Row 2: Unified Card — Cross-Commodity Correlation Matrix + IDR Context side-by-side
+p_piv = prices.pivot_table(index="obs_date", columns="commodity", values="value", aggfunc="mean").sort_index()
+log_ret_df = np.log(p_piv / p_piv.shift(1)).dropna(how="all")
+corr_mat = log_ret_df.corr().round(2)
+fig_corr = px.imshow(
+    corr_mat,
+    text_auto=".2f",
+    aspect="auto",
+    zmin=-1.0,
+    zmax=1.0,
+    color_continuous_scale=[[0.0, "#B91C1C"], [0.5, "#F8FAFC"], [1.0, "#0F5B2E"]],
+    title="Matriks Korelasi Log-Return (6 Komoditas)",
+    labels=dict(color="Korelasi"),
+)
+style_plotly(fig_corr, height=340)
+fig_corr.update_layout(xaxis_title=None, yaxis_title=None)
 
-with col_corr:
-    p_piv = prices.pivot_table(index="obs_date", columns="commodity", values="value", aggfunc="mean").sort_index()
-    log_ret_df = np.log(p_piv / p_piv.shift(1)).dropna(how="all")
-    corr_mat = log_ret_df.corr().round(2)
-    fig_corr = px.imshow(
-        corr_mat,
-        text_auto=".2f",
-        aspect="auto",
-        zmin=-1.0,
-        zmax=1.0,
-        color_continuous_scale=[[0.0, "#B91C1C"], [0.5, "#F8FAFC"], [1.0, "#0F5B2E"]],
-        labels=dict(color="Korelasi"),
+with st.container(border=True):
+    render_card_header(
+        "Korelasi & Konteks",
+        f"Matriks Korelasi Antar-Komoditas & Harga IDR · {name}",
+        "Korelasi log-return bulanan lintas komoditas dan konversi historis harga seri terpilih ke IDR.",
+        view_type="Matriks & Tren",
+        icon_name="grid",
     )
-    style_plotly(fig_corr, height=320)
-    fig_corr.update_layout(xaxis_title=None, yaxis_title=None, margin=dict(l=20, r=16, t=14, b=30))
-    with st.container(border=True):
-        render_card_header(
-            "Correlation",
-            "Matriks Korelasi Antar-Komoditas",
-            "Korelasi log-return bulanan lintas 6 komoditas strategis.",
-            view_type="Matriks",
-            icon_name="grid",
-        )
+    col_corr, col_idr = st.columns([1.05, 1.15], gap="small")
+    with col_corr:
         st.plotly_chart(fig_corr, use_container_width=True, config={"displayModeBar": False})
-
-with col_idr:
-    if not fx.empty:
-        fx2 = fx[["obs_date", "fx_mean"]].copy()
-        fx2["obs_date"] = pd.to_datetime(fx2["obs_date"])
-        idr = sub.merge(fx2, on="obs_date", how="left")
-        idr["value_idr"] = idr["value"] * idr["fx_mean"]
-        fig_idr = go.Figure()
-        fig_idr.add_trace(go.Scatter(x=idr["obs_date"], y=idr["value_idr"], mode="lines", name="Harga (IDR)", line=dict(color=TOKENS["primary_dark"], width=2)))
-        style_plotly(fig_idr, height=320)
-        fig_idr.update_layout(xaxis_title=None, margin=dict(l=30, r=18, t=14, b=30))
-        with st.container(border=True):
-            render_card_header(
-                "Context",
-                f"Harga dalam IDR · {name}",
-                "Konversi historis harga seri terpilih ke mata uang IDR.",
-                view_type="Tren Waktu",
-                icon_name="trending-up",
-            )
+    with col_idr:
+        if not fx.empty:
+            fx2 = fx[["obs_date", "fx_mean"]].copy()
+            fx2["obs_date"] = pd.to_datetime(fx2["obs_date"])
+            idr = sub.merge(fx2, on="obs_date", how="left")
+            idr["value_idr"] = idr["value"] * idr["fx_mean"]
+            fig_idr = go.Figure()
+            fig_idr.add_trace(go.Scatter(x=idr["obs_date"], y=idr["value_idr"], mode="lines", name="Harga (IDR)", line=dict(color=TOKENS["primary_dark"], width=2)))
+            fig_idr.update_layout(title=f"Harga dalam IDR · {name}", xaxis_title=None, yaxis_title="IDR")
+            style_plotly(fig_idr, height=340)
             st.plotly_chart(fig_idr, use_container_width=True, config={"displayModeBar": False})
 
-colA, colB = st.columns(2, gap="small")
-with colA:
-    fig_v = go.Figure()
-    fig_v.add_trace(go.Scatter(x=sub["obs_date"], y=sub["vol_6m"], mode="lines", name="Volatilitas rolling 6M", line=dict(color=TOKENS["primary_dark"], width=2)))
-    med = sub["vol_6m"].expanding().median()
-    fig_v.add_trace(go.Scatter(x=sub["obs_date"], y=med, mode="lines", name="Median ekspanding", line=dict(color=TOKENS["neutral"], width=1.8, dash="dot")))
-    fig_v.update_layout(xaxis_title=None, yaxis_title="Std log-return")
-    style_plotly(fig_v, height=330)
-    fig_v.update_layout(margin=dict(l=30, r=18, t=14, b=46))
-    with st.container(border=True):
-        render_card_header("Volatility", "Volatilitas Rolling 6 Bulan vs Median", view_type="Tren Waktu", icon_name="activity")
-        st.plotly_chart(fig_v, use_container_width=True, config={"displayModeBar": False})
+# Row 3: Unified Card — Rolling Volatility & Historical Drawdown side-by-side
+fig_v = go.Figure()
+fig_v.add_trace(go.Scatter(x=sub["obs_date"], y=sub["vol_6m"], mode="lines", name="Volatilitas rolling 6M", line=dict(color=TOKENS["primary_dark"], width=2)))
+med = sub["vol_6m"].expanding().median()
+fig_v.add_trace(go.Scatter(x=sub["obs_date"], y=med, mode="lines", name="Median ekspanding", line=dict(color=TOKENS["neutral"], width=1.8, dash="dot")))
+fig_v.update_layout(title="Volatilitas Rolling 6 Bulan vs Median", xaxis_title=None, yaxis_title="Std log-return")
+style_plotly(fig_v, height=340)
 
-with colB:
-    fig_d = go.Figure()
-    fig_d.add_trace(go.Scatter(x=sub["obs_date"], y=sub["drawdown_pct"], mode="lines", name="Drawdown %", line=dict(color="#B91C1C", width=2), fill="tozeroy", fillcolor="rgba(185,28,28,0.08)"))
-    fig_d.update_layout(xaxis_title=None, yaxis_title="Drawdown (%)")
-    style_plotly(fig_d, height=330)
-    fig_d.update_layout(margin=dict(l=30, r=18, t=14, b=46))
-    with st.container(border=True):
-        render_card_header("Drawdown", "Drawdown dari Puncak Historis", view_type="Tren Waktu", icon_name="arrow-down-right")
+fig_d = go.Figure()
+fig_d.add_trace(go.Scatter(x=sub["obs_date"], y=sub["drawdown_pct"], mode="lines", name="Drawdown %", line=dict(color="#B91C1C", width=2), fill="tozeroy", fillcolor="rgba(185,28,28,0.08)"))
+fig_d.update_layout(title="Drawdown dari Puncak Historis", xaxis_title=None, yaxis_title="Drawdown (%)")
+style_plotly(fig_d, height=340)
+
+with st.container(border=True):
+    render_card_header(
+        "Analisis Volatilitas",
+        f"Volatilitas Rolling 6M & Drawdown · {name}",
+        "Perbandingan gejolak bulanan terhadap median ekspanding historis dan penurunan dari puncak.",
+        view_type="Risiko Pasar",
+        icon_name="activity",
+    )
+    colA, colB = st.columns(2, gap="small")
+    with colA:
+        st.plotly_chart(fig_v, use_container_width=True, config={"displayModeBar": False})
+    with colB:
         st.plotly_chart(fig_d, use_container_width=True, config={"displayModeBar": False})
 
 show = sub[["obs_date", "value", "vol_6m", "regime", "drawdown_pct"]].sort_values("obs_date", ascending=False).copy()
