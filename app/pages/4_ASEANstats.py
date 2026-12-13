@@ -155,15 +155,20 @@ if not fuels.empty and not prices.empty:
     ann = p.groupby(["year", "commodity"], as_index=False)["value"].mean()
     pivot = ann.pivot(index="year", columns="commodity", values="value").dropna()
     if not pivot.empty:
-        norm = pivot / pivot.iloc[0] * 100.0
-        norm["idx_50_50"] = 0.5 * norm["Minyak Brent"] + 0.5 * norm["Batu bara Australia"]
-        norm["idx_30_70"] = 0.3 * norm["Minyak Brent"] + 0.7 * norm["Batu bara Australia"]
-        norm["idx_70_30"] = 0.7 * norm["Minyak Brent"] + 0.3 * norm["Batu bara Australia"]
-        norm = norm.reset_index()
-        merged = yearly.merge(norm[["year", "idx_50_50", "idx_30_70", "idx_70_30"]], on="year", how="inner")
-        if not merged.empty:
-            base = merged.iloc[0]
-            merged["value_index"] = merged["value_usd_thousand"] / base["value_usd_thousand"] * 100.0
+        # Rebase each commodity to the first common trade year (report uses 2008 = 100)
+        # before averaging, so the 50:50 price index is a true weighted price index.
+        common_years = sorted(set(int(y) for y in pivot.index).intersection(set(int(y) for y in yearly["year"])))
+        if common_years:
+            base_year = int(common_years[0])
+            norm = pivot / pivot.loc[base_year] * 100.0
+            norm["idx_50_50"] = 0.5 * norm["Minyak Brent"] + 0.5 * norm["Batu bara Australia"]
+            norm["idx_30_70"] = 0.3 * norm["Minyak Brent"] + 0.7 * norm["Batu bara Australia"]
+            norm["idx_70_30"] = 0.7 * norm["Minyak Brent"] + 0.3 * norm["Batu bara Australia"]
+            norm = norm.reset_index()
+            merged = yearly.merge(norm[["year", "idx_50_50", "idx_30_70", "idx_70_30"]], on="year", how="inner")
+            if not merged.empty:
+                base_value = float(merged.loc[merged["year"] == base_year, "value_usd_thousand"].iloc[0])
+                merged["value_index"] = merged["value_usd_thousand"] / base_value * 100.0
             merged["volume_proxy_50_50"] = merged["value_index"] / merged["idx_50_50"] * 100.0
             merged["volume_proxy_30_70"] = merged["value_index"] / merged["idx_30_70"] * 100.0
             merged["volume_proxy_70_30"] = merged["value_index"] / merged["idx_70_30"] * 100.0
@@ -174,12 +179,12 @@ if not fuels.empty and not prices.empty:
             fig_d.add_trace(go.Scatter(x=merged["year"], y=merged["volume_proxy_30_70"], name="Proxy volume 30:70", line=dict(color="#6B7280", width=1.5, dash="dot")))
             fig_d.add_trace(go.Scatter(x=merged["year"], y=merged["volume_proxy_70_30"], name="Proxy volume 70:30", line=dict(color="#9CA3AF", width=1.5, dash="dot")))
             style_plotly(fig_d, height=400)
-            fig_d.update_layout(xaxis_title=None, yaxis_title="Indeks (Basis 100)", margin=dict(l=30, r=18, t=14, b=52))
+            fig_d.update_layout(xaxis_title=None, yaxis_title=f"Indeks (Basis {base_year} = 100)", margin=dict(l=30, r=18, t=14, b=52))
             with st.container(border=True):
                 render_card_header(
                     "Decomposition",
                     "Dekomposisi Harga vs Volume (khusus Fuels)",
-                    "Indeks harga proxy 50:50 Brent & Batu bara beserta sensitivitas 30:70 dan 70:30.",
+                    "Indeks harga proxy 50:50 Brent & Batu bara beserta sensitivitas 30:70 dan 70:30, seluruhnya dibasiskan ke tahun perdagangan pertama.",
                     view_type="Tren & Detail",
                     icon_name="trending-up",
                 )
