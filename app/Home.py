@@ -64,7 +64,7 @@ n_live = fc_log["series_id"].nunique() if not fc_log.empty and "series_id" in fc
 n_met_rows = len(metrics) if not metrics.empty else 0
 
 # Top Row: Merged Header+Filter Card (Left) & 2x2 KPI Grid (Right) — identical column split with bottom row
-hero_left, hero_right = st.columns([1.76, 1.04], gap="small", vertical_alignment="top")
+hero_left, hero_right = st.columns([1.76, 1.04], gap="small")
 
 with hero_left:
     with st.container(border=True):
@@ -72,7 +72,7 @@ with hero_left:
             f'<div class="ds-home-hero-inner">'
             f'<div class="ds-home-hero-top">'
             f'<div style="flex:1 1 360px;min-width:0;">'
-            f'<h1 class="ds-topbar-title" style="margin:0;font-size:clamp(1.1rem,1.1vw+0.42rem,1.35rem);">Executive Overview Pasar Komoditas</h1>'
+            f'<h1 class="ds-topbar-title" style="margin:0;font-size:clamp(1.08rem,1.05vw+0.4rem,1.3rem);">Executive Overview Pasar Komoditas</h1>'
             f'<p class="ds-topbar-sub" style="margin:0.3rem 0 0 0;">Ringkasan harga bulanan 6 komoditas strategis dan konteks USD/IDR.</p>'
             f'</div>'
             f'<span class="ds-pill"><span class="ds-pill-dot"></span>Data terakhir: {html.escape(str(latest_dt))}</span>'

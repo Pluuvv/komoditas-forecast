@@ -115,7 +115,7 @@ header[data-testid="stHeader"] {
 
 /* Dark Left Sidebar (Harmonized Forest-Slate Palette) */
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0D2922 0%, #12382E 100%) !important;
+    background: #0D2922 !important;
     border-right: 1px solid rgba(255, 255, 255, 0.08);
     min-width: 245px !important;
     max-width: 260px !important;
@@ -221,13 +221,15 @@ section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page
 
 /* Dark Featured KPI Card (Matches Sidebar #0D2922 — Tier 1 Focal Point) */
 .ds-kpi-featured {
-    background: linear-gradient(155deg, #0D2922 0%, #12382E 100%);
+    background: #0D2922;
     color: #FFFFFF;
+    border: 1px solid rgba(13, 41, 34, 0.14);
     border-radius: var(--card-radius);
     padding: var(--card-pad-y) var(--card-pad-x);
     box-shadow: 0 10px 24px rgba(13, 41, 34, 0.20);
     height: 100%;
     margin: 0;
+    box-sizing: border-box;
 }
 .ds-kpi-featured .k-lbl { font-size: 0.74rem; font-weight: 600; color: #C5D9D1; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.04em; }
 .ds-kpi-featured .k-val { font-size: 1.85rem; font-weight: 800; color: #FFFFFF; margin-top: 0.45rem; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -0.02em; }
@@ -253,9 +255,34 @@ section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page
     grid-template-rows: repeat(2, 1fr);
     gap: var(--space-gap);
     width: 100%;
-    height: 240px;
-    min-height: 240px;
+    height: 252px;
+    min-height: 252px;
     box-sizing: border-box;
+}
+.ds-kpi-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 1fr);
+    gap: var(--space-gap);
+    width: 100%;
+    height: 252px;
+    min-height: 252px;
+    box-sizing: border-box;
+}
+.ds-kpi-grid-3 > :first-child {
+    grid-column: 1 / -1;
+}
+.ds-kpi-grid-3 .ds-kpi-featured,
+.ds-kpi-grid-3 .ds-kpi-white,
+.ds-kpi-grid-2x2 .ds-kpi-featured,
+.ds-kpi-grid-2x2 .ds-kpi-white {
+    padding: var(--card-pad-y) var(--card-pad-x);
+    border-radius: var(--card-radius);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    height: 100%;
 }
 .ds-watch-grid-6 {
     display: grid;
@@ -263,27 +290,19 @@ section[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page
     grid-template-rows: repeat(6, 1fr);
     gap: var(--space-gap);
     width: 100%;
-    height: 644px;
+    height: 100%;
     min-height: 644px;
     box-sizing: border-box;
 }
 .ds-watch-grid-6 .ds-panel {
     height: 100% !important;
     margin: 0 !important;
-    padding: 0.72rem 1rem !important;
+    padding: 0.75rem var(--card-pad-x) !important;
+    border-radius: var(--card-radius) !important;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     box-sizing: border-box;
-}
-.ds-kpi-grid-2x2 .ds-kpi-featured,
-.ds-kpi-grid-2x2 .ds-kpi-white {
-    padding: 0.95rem 1.15rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    box-sizing: border-box;
-    height: 100%;
 }
 .ds-home-hero-top {
     display: flex;
@@ -360,7 +379,12 @@ div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"] [data-te
     box-shadow: none !important;
     margin: 0 !important;
 }
-/* Home merged hero+filter card aligned flush top/bottom with right 2x2 KPI grid */
+/* Top hero row & chart/watchlist row: equal heights with zero overflow into neighboring sections */
+[data-testid="stHorizontalBlock"]:has(.ds-home-hero-inner),
+[data-testid="stHorizontalBlock"]:has(.ds-chart-card-hdr) {
+    align-items: stretch !important;
+}
+/* Merged hero+filter card aligned flush top/bottom with right KPI grid */
 div[data-testid="stLayoutWrapper"]:has(.ds-home-hero-inner),
 div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-home-hero-inner) {
     margin-top: 0 !important;
@@ -370,8 +394,8 @@ div[data-testid="stLayoutWrapper"]:has(.ds-home-hero-inner) > div[data-testid="s
 div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-home-hero-inner) > div[data-testid="stVerticalBlock"] {
     margin: 0 !important;
     padding: var(--card-pad-y) var(--card-pad-x) !important;
-    height: 240px !important;
-    min-height: 240px !important;
+    height: 252px !important;
+    min-height: 252px !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
@@ -390,12 +414,23 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) > div[da
     box-sizing: border-box !important;
 }
 div[data-testid="stLayoutWrapper"]:has(.ds-chart-card-hdr) .stPlotlyChart,
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) .stPlotlyChart {
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) .stPlotlyChart,
+div[data-testid="stLayoutWrapper"]:has(.ds-unified-card-hdr) .stPlotlyChart,
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-unified-card-hdr) .stPlotlyChart {
     border: none !important;
     box-shadow: none !important;
     background: transparent !important;
     padding: 0 !important;
     border-radius: 0 !important;
+}
+.ds-unified-card-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
 }
 
 /* Page Title Banner below Navbar (Level 1 Hierarchy) */
@@ -512,7 +547,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) .stPlotl
     -webkit-backdrop-filter: blur(14px);
 }
 .ds-hero-warm {
-    background: linear-gradient(135deg, rgba(255,255,255,0.72) 0%, rgba(243,251,234,0.72) 45%, rgba(255,247,230,0.58) 100%);
+    background: #FFFFFF;
     border: 1px solid rgba(255,255,255,0.78);
     border-radius: 18px;
     padding: 1rem 1.05rem;
@@ -556,7 +591,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) .stPlotl
 
 /* Dark hero panel */
 .ds-hero-dark {
-    background: linear-gradient(155deg, #0F5B2E 0%, #164D2A 100%);
+    background: #0F5B2E;
     color: #FFFFFF;
     border-radius: 20px;
     padding: 1.05rem 1.15rem;
@@ -855,6 +890,8 @@ details.ds-acc-card[open] .ds-acc-body {
     div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-home-hero-inner) > div[data-testid="stVerticalBlock"],
     div[data-testid="stLayoutWrapper"]:has(.ds-chart-card-hdr) > div[data-testid="stVerticalBlock"],
     div[data-testid="stVerticalBlockBorderWrapper"]:has(.ds-chart-card-hdr) > div[data-testid="stVerticalBlock"],
+    .ds-kpi-grid-2x2,
+    .ds-kpi-grid-3,
     .ds-watch-grid-6 {
         height: auto !important;
         min-height: auto !important;
@@ -866,10 +903,10 @@ details.ds-acc-card[open] .ds-acc-body {
 }
 @media (max-width: 540px) {
     .ds-kpi-row { grid-template-columns: 1fr; }
-    .ds-kpi-grid-2x2 { grid-template-columns: 1fr; min-height: auto; }
-    div[data-testid="stVerticalBlock"]:has(> div .ds-home-hero-inner) { min-height: auto !important; }
-    div[data-testid="stVerticalBlock"]:has(> div .ds-chart-card-hdr) { min-height: auto !important; }
-    .ds-legend-3x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ds-kpi-grid-2x2,
+    .ds-kpi-grid-3 { grid-template-columns: 1fr; min-height: auto; }
+    .ds-kpi-grid-3 > :first-child { grid-column: auto; }
+    .ds-legend-3x2 { grid-template-columns: repeat(2, auto); gap: 0.5rem 1.4rem; }
     .ds-acc-stack { padding: 0.85rem; gap: 0.7rem; }
     .ds-acc-right { width: 100%; justify-content: flex-end; }
 }
@@ -951,6 +988,31 @@ def icon_svg(name: str, size: int = 15, color: str = "currentColor") -> str:
         f'viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" '
         f'stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;">'
         f'{inner}</svg>'
+    )
+
+
+def render_card_header(
+    eyebrow: str,
+    title: str,
+    subtitle: str | None = None,
+    view_type: str = "",
+    icon_name: str = "grid",
+) -> None:
+    """Render an inline header inside a unified white card (merges section title with chart/table)."""
+    sub_html = f'<div class="ds-section-sub">{html.escape(subtitle)}</div>' if subtitle else ""
+    badge_html = (
+        f'<span class="ds-layer-badge">{icon_svg(icon_name, 13, "#12382E")}'
+        f'<span>{html.escape(view_type)}</span></span>'
+        if view_type
+        else ""
+    )
+    st.markdown(
+        f'<div class="ds-unified-card-hdr">'
+        f'<div><div class="ds-section-eyebrow">{html.escape(eyebrow)}</div>'
+        f'<div class="ds-section-title">{html.escape(title)}</div>{sub_html}</div>'
+        f'{badge_html}'
+        f'</div>',
+        unsafe_allow_html=True,
     )
 
 
@@ -1089,6 +1151,12 @@ def render_paginated_table(
     key_prefix: str,
     page_size: int = 10,
     caption: str | None = None,
+    eyebrow: str | None = None,
+    title: str | None = None,
+    subtitle: str | None = None,
+    view_type: str = "",
+    icon_name: str = "table",
+    in_container: bool = True,
 ) -> None:
     """Render a DataFrame as a crisp HTML table inside a paginated card (zero internal vertical scroll)."""
     import math
@@ -1130,7 +1198,9 @@ def render_paginated_table(
         f'</table></div>'
     )
 
-    with st.container(border=True):
+    def _render_inner():
+        if eyebrow and title:
+            render_card_header(eyebrow, title, subtitle, view_type=view_type, icon_name=icon_name)
         st.markdown(tbl_html, unsafe_allow_html=True)
         if total_pages > 1:
             c_info, c_prev, c_num, c_next = st.columns([3.0, 0.9, 1.2, 0.9], vertical_alignment="center")
@@ -1147,6 +1217,12 @@ def render_paginated_table(
                 st.rerun()
         elif caption:
             st.caption(caption)
+
+    if in_container:
+        with st.container(border=True):
+            _render_inner()
+    else:
+        _render_inner()
 
 
 def render_sidebar_status(status_title: str, status_detail: str) -> None:
