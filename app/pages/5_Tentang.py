@@ -201,7 +201,7 @@ cards = [
     {
         "eyebrow": "Bagian Keempat · Evaluasi & Interval",
         "title": "Akurasi Rasio MAE, Interval Ketidakpastian & Track Record",
-        "subtitle": f"Interval nominal {int_level} memakai {int_method} dengan cakupan aktual {cov_range_txt}.",
+        "subtitle": f"Interval nominal {int_level} memakai {int_method}; cakupan aktual per kombinasi model–seri–horizon pada artefak terbaru: {cov_range_txt}.",
         "tag": "Evaluasi Model",
         "icon": "check-circle",
         "body_html": (
@@ -209,8 +209,8 @@ cards = [
             f"dibandingkan baseline Naive. Rasio kesalahan di bawah satu menunjukkan model lebih unggul dari Naive, sedangkan tingkat "
             f"kemenangan menggambarkan proporsi periode uji saat model mengalahkan baseline tersebut.</p>"
             f"<p style='margin-top:0.55rem;'>Pita interval ketidakpastian sebesar {html.escape(int_level)} dihitung menggunakan pendekatan "
-            f"{html.escape(int_method)} berdasarkan data rilis {html.escape(latest_vintage_txt)}. Pada hasil backtest terdahulu, cakupan "
-            f"aktual berada di kisaran {cov_range_txt}, yang menandakan interval berfungsi sebagai gambaran rentang ketidakpastian dan "
+            f"{html.escape(int_method)} berdasarkan data rilis {html.escape(latest_vintage_txt)}. Pada artefak backtest terbaru, cakupan "
+            f"aktual per kombinasi model–seri–horizon berada di kisaran {cov_range_txt}, yang menandakan interval berfungsi sebagai gambaran rentang ketidakpastian dan "
             f"belum tentu terkalibrasi secara sempurna.</p>"
             f"<p style='margin-top:0.55rem;'>Selain itu, pencatatan performa masa lalu dipisahkan tegas antara hasil uji historis backtest "
             f"dengan track record live yang membandingkan proyeksi aktif terhadap harga aktual ketika bulan target terlewati. "

@@ -39,6 +39,9 @@ if not regime_metrics.empty and "run_date" in regime_metrics.columns:
 regime_coefs = get_monthly_table("regime_lr_coefs")
 if not regime_coefs.empty and "run_date" in regime_coefs.columns:
     regime_coefs = regime_coefs[regime_coefs["run_date"] == regime_coefs["run_date"].max()].copy()
+regime_prob = get_monthly_table("regime_prob")
+if not regime_prob.empty and "run_date" in regime_prob.columns:
+    regime_prob = regime_prob[regime_prob["run_date"] == regime_prob["run_date"].max()].copy()
 
 if prices.empty:
     st.warning("Data harga bulanan belum tersedia. Jalankan `python pipeline/run_monthly.py`.")
@@ -83,12 +86,21 @@ last_price = float(sub["value"].iloc[-1])
 vol_txt = f"{current_vol:.4f}" if current_vol is not None else "-"
 dd_txt = f"{current_dd:+.2f}%" if current_dd is not None else "-"
 
+prob_row = regime_prob[regime_prob["series_id"] == sid].copy() if not regime_prob.empty and "series_id" in regime_prob.columns else pd.DataFrame()
+prob_val = float(prob_row["prob_high_next"].iloc[0]) if not prob_row.empty else None
+target_month_txt = ""
+if not prob_row.empty and "target_month" in prob_row.columns:
+    target_month_txt = pd.to_datetime(prob_row["target_month"].iloc[0]).strftime("%b %Y")
+prob_sub = f"{html.escape(name)}"
+if prob_val is not None:
+    prob_sub = f"{html.escape(name)} · Peluang Tinggi {prob_val * 100:.1f}%"
+
 with hero_right:
     kpi_html = (
         f'<div class="ds-kpi-grid-2x2">'
         f'<div class="ds-kpi-featured">'
         f'<div class="k-lbl"><span>Regime Terkini</span><span class="ds-kpi-icon" style="background:rgba(255,255,255,0.16);color:#FFFFFF;">{icon_svg("shield", 14, "#FFFFFF")}</span></div>'
-        f'<div><div class="k-val">{html.escape(str(current_regime))}</div><div class="k-sub">{html.escape(name)}</div></div>'
+        f'<div><div class="k-val">{html.escape(str(current_regime))}</div><div class="k-sub">{prob_sub}</div></div>'
         f'</div>'
         f'<div class="ds-kpi-white">'
         f'<div class="k-lbl"><span>Volatilitas 6M</span><span class="ds-kpi-icon" style="background:#F3FBEA;color:#0F5B2E;">{icon_svg("activity", 14, "#0F5B2E")}</span></div>'
@@ -105,6 +117,42 @@ with hero_right:
         f'</div>'
     )
     st.markdown(kpi_html, unsafe_allow_html=True)
+
+# Row 2a: Probability of next-month high-volatility regime (Random Forest)
+if not regime_prob.empty and "prob_high_next" in regime_prob.columns:
+    rp = regime_prob.dropna(subset=["prob_high_next"]).copy()
+    rp = rp.sort_values("prob_high_next")
+    rp["is_selected"] = rp["series_id"] == sid
+    bar_colors = [TOKENS["primary_dark"] if x else "#CBD5E1" for x in rp["is_selected"]]
+    fig_prob = go.Figure(
+        go.Bar(
+            x=rp["prob_high_next"],
+            y=rp["commodity"],
+            orientation="h",
+            marker_color=bar_colors,
+            text=[f"{v * 100:.1f}%" for v in rp["prob_high_next"]],
+            textposition="outside",
+            cliponaxis=False,
+            hovertemplate="%{y}<br>Peluang regime tinggi: %{x:.1%}<extra></extra>",
+        )
+    )
+    fig_prob.add_vline(x=0.5, line_dash="dash", line_color="#B91C1C", line_width=1.2)
+    fig_prob.add_annotation(x=0.5, y=1.02, yref="paper", text="Ambang 50%", showarrow=False, font=dict(color="#B91C1C", size=11))
+    fig_prob.update_layout(
+        title=f"Peluang Regime Tinggi Bulan Depan · target {target_month_txt or '-'}",
+        xaxis=dict(range=[0, 1.08], tickformat=".0%", title=None),
+        yaxis=dict(title=None),
+    )
+    style_plotly(fig_prob, height=max(260, 34 * len(rp) + 90))
+    with st.container(border=True):
+        render_card_header(
+            "Probabilitas",
+            "Probabilitas Regime Tinggi (bulan depan)",
+            "Skor Random Forest terpilih untuk peluang volatilitas tinggi pada bulan berikutnya. Batang hijau menandai komoditas yang sedang dipilih.",
+            view_type="Prediksi Klasifikasi",
+            icon_name="shield",
+        )
+        st.plotly_chart(fig_prob, use_container_width=True, config={"displayModeBar": False})
 
 # Row 2: Unified Card — Cross-Commodity Correlation Matrix + IDR Context side-by-side
 p_piv = prices.pivot_table(index="obs_date", columns="commodity", values="value", aggfunc="mean").sort_index()

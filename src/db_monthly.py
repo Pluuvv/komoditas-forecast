@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS metrics_monthly (run_date DATE NOT NULL, data_vintage
 CREATE TABLE IF NOT EXISTS eda_tests (series_id TEXT NOT NULL PRIMARY KEY, commodity TEXT, n_obs INTEGER, start_date DATE, end_date DATE, adf_stat_level DOUBLE PRECISION, adf_p_level DOUBLE PRECISION, kpss_stat_level DOUBLE PRECISION, kpss_p_level DOUBLE PRECISION, adf_stat_diff DOUBLE PRECISION, adf_p_diff DOUBLE PRECISION, acf_lag12_diff DOUBLE PRECISION, seasonal_strength_fs DOUBLE PRECISION, arch_lm_stat DOUBLE PRECISION, arch_lm_p DOUBLE PRECISION, ljungbox_p_lag12 DOUBLE PRECISION, model_decision TEXT, decision_reason TEXT);
 CREATE TABLE IF NOT EXISTS regime_metrics (run_date DATE NOT NULL, series_id TEXT NOT NULL, commodity TEXT, model TEXT NOT NULL, auc DOUBLE PRECISION, balanced_accuracy DOUBLE PRECISION, n_train INTEGER, n_test INTEGER, positive_rate_test DOUBLE PRECISION, PRIMARY KEY (run_date, series_id, model));
 CREATE TABLE IF NOT EXISTS regime_lr_coefs (run_date DATE NOT NULL, series_id TEXT NOT NULL, commodity TEXT, feature TEXT NOT NULL, coef DOUBLE PRECISION, PRIMARY KEY (run_date, series_id, feature));
+CREATE TABLE IF NOT EXISTS regime_prob (run_date DATE NOT NULL, series_id TEXT NOT NULL, commodity TEXT, as_of_date DATE, target_month DATE, model TEXT NOT NULL, prob_high_next DOUBLE PRECISION, threshold DOUBLE PRECISION, n_train INTEGER, PRIMARY KEY (run_date, series_id, model));
 """
 
 def _monthly_cache_path(table): return os.path.join(CACHE_DIR, f"{table}.csv")
@@ -23,13 +24,13 @@ def save_monthly_table(table: str, df: pd.DataFrame, key_cols: list[str]) -> boo
     path = _monthly_cache_path(table)
     # Normalize date-like columns for stable dedup
     df = df.copy()
-    for col in ("obs_date", "target_date", "data_vintage", "run_date", "last_obs_date", "retrieved_at", "detected_at"):
+    for col in ("obs_date", "target_date", "target_month", "as_of_date", "data_vintage", "run_date", "last_obs_date", "retrieved_at", "detected_at"):
         if col in df.columns:
             df[col] = pd.to_datetime(df[col], errors="coerce").dt.strftime("%Y-%m-%d")
     if os.path.exists(path):
         try:
             old_df = pd.read_csv(path)
-            for col in ("obs_date", "target_date", "data_vintage", "run_date", "last_obs_date", "retrieved_at", "detected_at"):
+            for col in ("obs_date", "target_date", "target_month", "as_of_date", "data_vintage", "run_date", "last_obs_date", "retrieved_at", "detected_at"):
                 if col in old_df.columns:
                     old_df[col] = pd.to_datetime(old_df[col], errors="coerce", format="mixed").dt.strftime("%Y-%m-%d")
             combined = pd.concat([old_df, df], ignore_index=True)
@@ -71,7 +72,7 @@ def load_monthly_table(table: str) -> pd.DataFrame:
     if os.path.exists(path):
         try:
             df = pd.read_csv(path)
-            for col in ("obs_date", "target_date", "data_vintage", "run_date", "last_obs_date", "retrieved_at", "detected_at"):
+            for col in ("obs_date", "target_date", "target_month", "as_of_date", "data_vintage", "run_date", "last_obs_date", "retrieved_at", "detected_at"):
                 if col in df.columns:
                     df[col] = pd.to_datetime(df[col], errors="coerce").astype('datetime64[ns]')
             return df

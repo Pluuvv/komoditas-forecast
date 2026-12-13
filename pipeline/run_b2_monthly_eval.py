@@ -25,6 +25,43 @@ def load_seasonal_decision():
         return {}
     return {r['series_id']: (r['model_decision'] == 'SARIMA') for _,r in eda.iterrows()}
 
+def latest_regime_probs(prices):
+    """Fit the selected regime model on all known labels and score the latest month.
+
+    The target is next-month regime, so only rows with a realized next-month label
+    are used for fitting. Features at the latest month are already lagged/rolling,
+    so scoring the latest row does not use future information.
+    """
+    rows = []
+    for sid, g in prices.groupby('series_id'):
+        name = g['commodity'].iloc[0]
+        d = make_monthly_frame(prices, sid)
+        lab = regime_labels(d, window=6, min_history=60)
+        feat = add_lag_features(d)
+        m = feat.merge(lab[['date', 'regime_high']], on='date', how='left')
+        m['target_regime_next'] = m['regime_high'].shift(-1)
+        feat_cols = [c for c in m.columns if c.startswith('lag_') or c.startswith('roll_') or c in ('month_sin', 'month_cos')]
+        train = m.dropna(subset=feat_cols + ['target_regime_next']).copy()
+        latest = m.dropna(subset=feat_cols).tail(1)
+        if train.empty or latest.empty:
+            continue
+        model = RandomForestClassifier(n_estimators=200, max_depth=5, random_state=42)
+        model.fit(train[feat_cols], train['target_regime_next'].astype(int))
+        prob = float(model.predict_proba(latest[feat_cols])[0, 1])
+        as_of = pd.Timestamp(latest['date'].iloc[0])
+        rows.append({
+            'series_id': sid,
+            'commodity': name,
+            'as_of_date': as_of.date().isoformat(),
+            'target_month': (as_of + pd.offsets.MonthBegin(1)).date().isoformat(),
+            'model': 'RandomForest',
+            'prob_high_next': prob,
+            'threshold': 0.5,
+            'n_train': int(len(train)),
+        })
+    return pd.DataFrame(rows)
+
+
 def eval_regime(series_id, name, df):
     d = df.sort_values('date').reset_index(drop=True).copy()
     lab = regime_labels(d.rename(columns={'date':'date','y':'y'}), window=6, min_history=60)
@@ -130,6 +167,16 @@ def main():
                 save_monthly_table('regime_lr_coefs', rcc, ['run_date','series_id','feature'])
         except Exception as e:
             print(f"  [WARN] regime eval failed: {e}", flush=True)
+
+    # Snapshot of next-month high-regime probability (selected Random Forest model).
+    try:
+        probs = latest_regime_probs(prices)
+        if not probs.empty:
+            probs['run_date'] = pd.Timestamp.today().date().isoformat()
+            save_monthly_table('regime_prob', probs, ['run_date','series_id','model'])
+            print(f"Saved regime_prob: {len(probs)} rows")
+    except Exception as e:
+        print(f"  [WARN] regime probability failed: {e}", flush=True)
 
     if all_summary:
         metrics = pd.concat(all_summary, ignore_index=True)
